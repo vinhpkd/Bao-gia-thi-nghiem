@@ -119,7 +119,7 @@ const CH={EA:'I. Máy phát, động cơ, máy biến áp lực',EB:'II. Khí c�
 const ST={nhap:['Nháp','s-nhap'],cho:['Chờ duyệt','s-cho'],duyet:['Đã duyệt','s-duyet'],tra:['Trả lại','s-tra'],gui:['Đã gửi khách','s-gui'],kh:['Khách chấp nhận','s-kh'],tc:['Khách từ chối','s-tc']};
 const ROLE={admin:'Admin',nv:'Nhân viên báo giá',xem:'Chỉ xem',kh:'Khách hàng'};
 let D=null, view='dm', role='nv', sel=null, q='', ch='', db=null, dl=null;
-let P={cpc:65,tl:6,vat:8,move:0,over:{}};
+let P={cpc:65,tl:6,vat:8,move:384000,over:{}};
 let quotes=[], custs=[], tpls=[], cur=null, qFilter='all';
 
 // ---------- storage: shared db when available, else this browser ----------
@@ -290,7 +290,7 @@ function vDG(){
   const ad=role==='admin';
   const R=Object.entries(D.res).sort((a,b)=>a[0].localeCompare(b[0]));
   const grp=t=>R.filter(([c])=>t==='NC'?/^(KS|N\d)/.test(c):t==='M'?/^M/.test(c):!/^(KS|N\d|M)/.test(c));
-  return `<section class="card"><h2>Bảng đơn giá chung</h2><p class="mut">Bản công khai chưa có giá tài nguyên: nhập giá ở bảng dưới (vai trò Admin) hoặc dùng "Nhập file giá tỉnh" trong từng báo giá. ${ad?'Admin sửa trực tiếp; mọi đơn giá tính lại ngay. Mỗi báo giá có thể dùng đơn giá riêng.':'Chỉ Admin được sửa. Mỗi báo giá có thể dùng đơn giá riêng.'}</p>
+  return `<section class="card"><h2>Bảng đơn giá chung</h2><p class="mut">${ad?'Admin sửa trực tiếp; mọi đơn giá tính lại ngay. Mỗi báo giá có thể dùng đơn giá riêng.':'Chỉ Admin được sửa. Mỗi báo giá có thể dùng đơn giá riêng.'}</p>
   <div class="row" style="margin:10px 0">${[['cpc','Chi phí chung (% NC)'],['tl','Thu nhập chịu thuế tính trước (%)'],['vat','Thuế GTGT (%)'],['move','Chuyển quân mặc định (đ)']].map(([k,l])=>`<label style="flex:1 1 200px">${l}<br><input data-p="${k}" type="number" step="any" value="${P[k]}" ${ad?'':'disabled'} style="width:100%"></label>`).join('')}</div>
   ${['NC','M','VL'].map(t=>`<h3>${{NC:'Nhân công (đ/công)',M:'Máy thi công (đ/ca)',VL:'Vật liệu'}[t]}</h3><div class="scroll"><table><thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th class="n">KV1</th><th class="n">KV2</th><th class="n">KV3</th></tr></thead><tbody>
   ${grp(t).map(([c,r])=>`<tr><td class="code">${esc(c)}</td><td>${esc(r.n)}</td><td>${esc(r.u)}</td>${[0,1,2].map(k=>`<td class="n">${ad?`<input data-rc="${esc(c)}" data-kv="${k}" type="number" value="${Math.round(rp(c,k))}" style="width:110px;text-align:right">`:fm(rp(c,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}
