@@ -1,0 +1,10 @@
+{
+  "name": "Báo giá Thí nghiệm NPSC",
+  "short_name": "Báo giá TN",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#20398b",
+  "lang": "vi",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}
