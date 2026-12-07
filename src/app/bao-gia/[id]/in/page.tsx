@@ -9,7 +9,7 @@ export default async function InBaoGia({ params }: { params: Promise<{ id: strin
   const data = await taiBaoGia(id);
   if (!data) notFound();
   const { b, kh, dong, tong } = data;
-  const ngay = new Date(b.duyet_luc ?? b.updated_at);
+  const ngay = new Date(b.ngay_lap + 'T00:00');
   return (
     <>
       <div className="khong-in row"><NutIn /><span className="mut">Chọn “Lưu dưới dạng PDF” trong hộp thoại in để có file PDF.</span></div>

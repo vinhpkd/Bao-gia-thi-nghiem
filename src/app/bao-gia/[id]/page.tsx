@@ -4,9 +4,9 @@ import { nguoiDung, duocLapBaoGia } from '@/lib/supabase/server';
 import { taiBaoGia } from '@/lib/bao-gia';
 import { fm, fq, TRANG_THAI } from '@/lib/format';
 import { soThanhChu } from '@/lib/pricing';
-import { themDong, suaDong, xoaDong, suaThongTin, chuyenTrangThai, luuMau } from '../actions';
+import { themDong, suaDong, xoaDong, suaThongTin, chuyenTrangThai, luuMau, xoaBaoGia } from '../actions';
 
-const HANH_DONG: Record<string, string> = { tao: 'Tạo báo giá', sua: 'Sửa thông tin', ...TRANG_THAI, cho_duyet: 'Gửi duyệt', da_duyet: 'Duyệt', tra_lai: 'Trả lại', da_gui: 'Gửi khách hàng', xuat_excel: 'Xuất Excel', gui_email: 'Gửi email' };
+const HANH_DONG: Record<string, string> = { tao: 'Tạo báo giá', sua: 'Sửa thông tin', ...TRANG_THAI, cho_duyet: 'Gửi duyệt', da_duyet: 'Duyệt', tra_lai: 'Trả lại', da_gui: 'Gửi khách hàng', xuat_excel: 'Xuất Excel', gui_email: 'Gửi email', cap_nhat_don_gia: 'Cập nhật đơn giá riêng' };
 
 export default async function ChiTiet({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -34,11 +34,15 @@ export default async function ChiTiet({ params }: { params: Promise<{ id: string
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div>
             <h1>{b.so} <span className={`tag s-${b.trang_thai}`}>{TRANG_THAI[b.trang_thai]}</span></h1>
-            <p className="mut">{kh?.ten} · {bangGia?.ten ?? ''}</p>
+            <p className="mut">{kh?.ten} · Ngày lập {new Date(b.ngay_lap + 'T00:00').toLocaleDateString('vi-VN')}{vt !== 'khach_hang' ? ` · ${b.nguon_gia ? 'Đơn giá riêng: ' + b.nguon_gia : (bangGia?.ten ?? '')}` : ''}</p>
           </div>
           <div className="row">
             <Link className="btn" href={`/bao-gia/${id}/in`} target="_blank">In / lưu PDF</Link>
             <a className="btn" href={`/bao-gia/${id}/excel`}>Xuất Excel</a>
+            {vt !== 'khach_hang' && <Link className="btn" href={`/bao-gia/${id}/don-gia`}>Đơn giá riêng</Link>}
+            {vt === 'admin' && (
+              <form action={xoaBaoGia}><input type="hidden" name="id" value={id} /><button className="btn d">Xóa báo giá</button></form>
+            )}
           </div>
         </div>
         <div className="row" style={{ marginTop: 8 }}>{buoc}</div>
@@ -49,6 +53,7 @@ export default async function ChiTiet({ params }: { params: Promise<{ id: string
           <form action={suaThongTin} style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
             <input type="hidden" name="id" value={id} />
             <input name="tieu_de" defaultValue={b.tieu_de ?? ''} placeholder="Tiêu đề" />
+            <label>Ngày lập <input name="ngay_lap" type="date" defaultValue={b.ngay_lap} /></label>
             <input name="cong_trinh" defaultValue={b.cong_trinh ?? ''} placeholder="Công trình / địa điểm" />
             <label>Chi phí đi lại <input name="chi_phi_di_lai" type="number" defaultValue={b.chi_phi_di_lai} /></label>
             <label>Hiệu lực (ngày) <input name="hieu_luc_ngay" type="number" defaultValue={b.hieu_luc_ngay} /></label>

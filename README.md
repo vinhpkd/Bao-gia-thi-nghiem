@@ -5,6 +5,8 @@
 - **Tra cứu định mức thí nghiệm** theo TT 05/2023/TT-BCT, với 513 mã từ EA đến EI.
 - **Đơn giá theo phiên bản**: mỗi bảng giá gắn với một khu vực, một đơn vị và một thời gian hiệu lực. Đơn giá công tác được tính tự động.
 - **Báo giá** cho khách hàng:
+  - Mỗi báo giá có **đơn giá riêng**. Ngay sau khi tạo báo giá, màn hình đơn giá riêng mở ra để nhập file đơn giá vật liệu, nhân công, máy của tỉnh (Excel/CSV, tự khớp theo mã hoặc tên), sao chép tự động từ một bảng giá có sẵn, hoặc nhập thủ công.
+  - Ngày lập báo giá sửa được. Admin được xóa báo giá.
   - Duyệt 1 cấp và lưu lịch sử thao tác.
   - In hoặc lưu thành PDF, xuất Excel.
   - Lưu mẫu báo giá theo từng công ty khách hàng.

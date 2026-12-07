@@ -148,6 +148,8 @@ create table public.bao_gia (
   hieu_luc_ngay int not null default 30,
   chi_phi_di_lai numeric not null default 0,
   ty_le_vat numeric not null default 8,  -- chốt từ bảng giá khi tạo
+  ngay_lap date not null default current_date,  -- ngày in trên báo giá, sửa được
+  nguon_gia text,                        -- mô tả nguồn đơn giá riêng (file tỉnh, nhập tay...)
   ghi_chu text,
   trang_thai public.trang_thai_bg not null default 'nhap',
   phien_ban int not null default 1,
@@ -180,6 +182,14 @@ create table public.bao_gia_lich_su (
   hanh_dong text not null,          -- tao, sua, gui_duyet, duyet, tra_lai, gui_kh, kh_chap_nhan, kh_tu_choi, xuat_pdf, xuat_excel, gui_email
   noi_dung text,
   luc timestamptz not null default now()
+);
+
+-- Đơn giá riêng của từng báo giá (ghi đè giá của bảng giá chung cho báo giá đó)
+create table public.bao_gia_gia (
+  bao_gia_id uuid not null references public.bao_gia (id) on delete cascade,
+  tai_nguyen_ma text not null references public.tai_nguyen (ma),
+  don_gia numeric not null,
+  primary key (bao_gia_id, tai_nguyen_ma)
 );
 
 -- Mẫu báo giá lưu theo công ty khách hàng
@@ -230,6 +240,7 @@ alter table public.bao_gia enable row level security;
 alter table public.bao_gia_dong enable row level security;
 alter table public.bao_gia_lich_su enable row level security;
 alter table public.mau_bao_gia enable row level security;
+alter table public.bao_gia_gia enable row level security;
 
 -- profiles: tự xem mình; nội bộ xem tất cả; chỉ admin sửa
 create policy profiles_doc on public.profiles for select using (id = auth.uid() or public.la_noi_bo());
@@ -262,6 +273,14 @@ create policy bgia_tao on public.bao_gia for insert with check (public.duoc_lap_
 create policy bgia_sua on public.bao_gia for update
   using (public.duoc_lap_bao_gia() and trang_thai in ('nhap', 'tra_lai'))
   with check (trang_thai in ('nhap', 'tra_lai'));
+
+-- chỉ admin được xóa báo giá
+create policy bgia_xoa on public.bao_gia for delete using (public.vai_tro_hien_tai() = 'admin');
+
+create policy bggia_doc on public.bao_gia_gia for select using (public.la_noi_bo());
+create policy bggia_ghi on public.bao_gia_gia for all
+  using (exists (select 1 from public.bao_gia b where b.id = bao_gia_id and b.trang_thai in ('nhap', 'tra_lai') and public.duoc_lap_bao_gia()))
+  with check (exists (select 1 from public.bao_gia b where b.id = bao_gia_id and b.trang_thai in ('nhap', 'tra_lai') and public.duoc_lap_bao_gia()));
 
 create policy dong_doc on public.bao_gia_dong for select using (exists (select 1 from public.bao_gia b where b.id = bao_gia_id));
 create policy dong_ghi on public.bao_gia_dong for all

@@ -17,6 +17,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const t = ws.addRow(['BẢNG BÁO GIÁ']); ws.mergeCells(`A${t.number}:F${t.number}`);
   t.font = { bold: true, size: 14 }; t.alignment = { horizontal: 'center' };
   const so = ws.addRow([`Số: ${b.so}`]); ws.mergeCells(`A${so.number}:F${so.number}`); so.alignment = { horizontal: 'center' };
+  const d = new Date(b.ngay_lap + 'T00:00');
+  const ng = ws.addRow([`Hà Nội, ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}`]); ws.mergeCells(`A${ng.number}:F${ng.number}`); ng.alignment = { horizontal: 'right' }; ng.font = { italic: true };
   ws.addRow([`Kính gửi: ${kh?.ten ?? ''}`]).font = { bold: true };
   if (kh?.dia_chi) ws.addRow([`Địa chỉ: ${kh.dia_chi}`]);
   if (b.cong_trinh) ws.addRow([`Công trình: ${b.cong_trinh}`]);

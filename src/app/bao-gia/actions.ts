@@ -2,6 +2,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
+import { donGiaChoBaoGia } from '@/lib/gia-bao-gia';
+import { docFileGia } from '@/lib/doc-file-gia';
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -24,21 +26,20 @@ export async function taoBaoGia(f: FormData) {
     for (const d of (m?.dong ?? []) as { dinh_muc_ma: string; so_luong?: number; he_so?: number }[])
       await themDongMa(data.id, d.dinh_muc_ma, d.so_luong ?? 1, d.he_so ?? 1);
   }
-  redirect(`/bao-gia/${data.id}`);
+  redirect(`/bao-gia/${data.id}/don-gia?moi=1`);
 }
 
 async function themDongMa(id: string, ma: string, soLuong = 1, heSo = 1) {
   const sb = await supabaseServer();
-  const { data: bg } = await sb.from('bao_gia').select('bang_gia_id').eq('id', id).single();
-  const [{ data: dm }, { data: gia }, { data: dong }] = await Promise.all([
+  const [{ data: dm }, gia, { data: dong }] = await Promise.all([
     sb.from('dinh_muc').select('ma, ten, dvt').eq('ma', ma).single(),
-    sb.from('v_don_gia').select('don_gia').eq('bang_gia_id', bg!.bang_gia_id).eq('dinh_muc_ma', ma).maybeSingle(),
+    donGiaChoBaoGia(sb, id, [ma]),
     sb.from('bao_gia_dong').select('stt').eq('bao_gia_id', id).order('stt', { ascending: false }).limit(1),
   ]);
   if (!dm) throw new Error(`Không có mã định mức ${ma}`);
   const { error } = await sb.from('bao_gia_dong').insert({
     bao_gia_id: id, stt: (dong?.[0]?.stt ?? 0) + 1, dinh_muc_ma: dm.ma, dien_giai: dm.ten, dvt: dm.dvt,
-    so_luong: soLuong, he_so: heSo, don_gia: Number(gia?.don_gia ?? 0),
+    so_luong: soLuong, he_so: heSo, don_gia: gia[ma] ?? 0,
   });
   if (error) throw new Error(error.message);
 }
@@ -68,7 +69,7 @@ export async function suaThongTin(f: FormData) {
   const sb = await supabaseServer();
   const id = s(f, 'id');
   await sb.from('bao_gia').update({
-    tieu_de: s(f, 'tieu_de') || null, cong_trinh: s(f, 'cong_trinh') || null, ghi_chu: s(f, 'ghi_chu') || null,
+    tieu_de: s(f, 'tieu_de') || null, ngay_lap: s(f, 'ngay_lap') || undefined, cong_trinh: s(f, 'cong_trinh') || null, ghi_chu: s(f, 'ghi_chu') || null,
     chi_phi_di_lai: Number(s(f, 'chi_phi_di_lai')) || 0, hieu_luc_ngay: Number(s(f, 'hieu_luc_ngay')) || 30, updated_at: new Date().toISOString(),
   }).eq('id', id);
   await sb.from('bao_gia_lich_su').insert({ bao_gia_id: id, hanh_dong: 'sua' });
@@ -92,4 +93,82 @@ export async function luuMau(f: FormData) {
   ]);
   await sb.from('mau_bao_gia').insert({ cong_ty_kh_id: b?.cong_ty_kh_id, ten: s(f, 'ten') || 'Mẫu báo giá', dong: dong ?? [] });
   revalidatePath(`/bao-gia/${id}`);
+}
+
+/** Tính lại đơn giá các dòng theo giá áp dụng hiện tại của báo giá */
+async function tinhLaiDong(id: string) {
+  const sb = await supabaseServer();
+  const { data: dong } = await sb.from('bao_gia_dong').select('id, dinh_muc_ma').eq('bao_gia_id', id);
+  const ma = [...new Set((dong ?? []).map((d) => d.dinh_muc_ma).filter(Boolean))] as string[];
+  const gia = await donGiaChoBaoGia(sb, id, ma);
+  for (const d of dong ?? []) if (d.dinh_muc_ma) await sb.from('bao_gia_dong').update({ don_gia: gia[d.dinh_muc_ma] ?? 0 }).eq('id', d.id);
+}
+
+async function ghiGiaRieng(id: string, gia: Record<string, number>, nguon: string, thayHet: boolean) {
+  const sb = await supabaseServer();
+  if (thayHet) await sb.from('bao_gia_gia').delete().eq('bao_gia_id', id);
+  const rows = Object.entries(gia).filter(([, v]) => Number.isFinite(v)).map(([tai_nguyen_ma, don_gia]) => ({ bao_gia_id: id, tai_nguyen_ma, don_gia }));
+  if (rows.length) {
+    const { error } = await sb.from('bao_gia_gia').upsert(rows);
+    if (error) throw new Error(error.message);
+  }
+  await sb.from('bao_gia').update({ nguon_gia: nguon, updated_at: new Date().toISOString() }).eq('id', id);
+  await tinhLaiDong(id);
+  await sb.from('bao_gia_lich_su').insert({ bao_gia_id: id, hanh_dong: 'cap_nhat_don_gia', noi_dung: nguon });
+  revalidatePath(`/bao-gia/${id}`);
+}
+
+/** Nhập tay: các ô gia_<mã> trong form */
+export async function luuGiaThuCong(f: FormData) {
+  const id = s(f, 'id');
+  const gia: Record<string, number> = {};
+  for (const [k, v] of f.entries()) if (k.startsWith('gia_') && String(v).trim() !== '') gia[k.slice(4)] = Number(v);
+  await ghiGiaRieng(id, gia, 'nhập thủ công', false);
+  redirect(`/bao-gia/${id}/don-gia?ok=1`);
+}
+
+/** Tự cập nhật: sao chép toàn bộ giá từ một bảng giá chung (khu vực/tỉnh) */
+export async function layGiaTuBangGia(f: FormData) {
+  const sb = await supabaseServer();
+  const id = s(f, 'id');
+  const nguon = s(f, 'bang_gia_id');
+  const [{ data: g }, { data: bg }] = await Promise.all([
+    sb.from('gia_tai_nguyen').select('tai_nguyen_ma, don_gia').eq('bang_gia_id', nguon),
+    sb.from('bang_gia').select('ten').eq('id', nguon).single(),
+  ]);
+  await ghiGiaRieng(id, Object.fromEntries((g ?? []).map((x) => [x.tai_nguyen_ma, Number(x.don_gia)])), `bảng giá ${bg?.ten ?? ''}`, true);
+  redirect(`/bao-gia/${id}/don-gia?ok=1`);
+}
+
+/** Nhập file Excel/CSV đơn giá của tỉnh: tự khớp theo mã, không có mã thì theo tên tài nguyên */
+export async function nhapFileGia(f: FormData) {
+  const sb = await supabaseServer();
+  const id = s(f, 'id');
+  const file = f.get('file') as File | null;
+  if (!file || !file.size) redirect(`/bao-gia/${id}/don-gia?loi=Chưa chọn file`);
+  const { data: tn } = await sb.from('tai_nguyen').select('ma, ten');
+  const gia = await docFileGia(Buffer.from(await file!.arrayBuffer()), file!.name, tn ?? []);
+  const n = Object.keys(gia).length;
+  if (!n) redirect(`/bao-gia/${id}/don-gia?loi=${encodeURIComponent('Không tìm thấy dòng nào có mã hoặc tên tài nguyên khớp')}`);
+  await ghiGiaRieng(id, gia, `file ${file!.name}`, false);
+  redirect(`/bao-gia/${id}/don-gia?ok=${n}`);
+}
+
+export async function boGiaRieng(f: FormData) {
+  const sb = await supabaseServer();
+  const id = s(f, 'id');
+  await sb.from('bao_gia_gia').delete().eq('bao_gia_id', id);
+  await sb.from('bao_gia').update({ nguon_gia: null }).eq('id', id);
+  await tinhLaiDong(id);
+  revalidatePath(`/bao-gia/${id}`);
+  redirect(`/bao-gia/${id}/don-gia`);
+}
+
+/** Chỉ admin (RLS chặn các vai trò khác) */
+export async function xoaBaoGia(f: FormData) {
+  const sb = await supabaseServer();
+  const { error, count } = await sb.from('bao_gia').delete({ count: 'exact' }).eq('id', s(f, 'id'));
+  if (error || !count) throw new Error(error?.message ?? 'Không có quyền xóa báo giá này');
+  revalidatePath('/bao-gia');
+  redirect('/bao-gia');
 }
