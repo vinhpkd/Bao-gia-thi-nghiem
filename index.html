@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Báo giá TN">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B3A7A">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo giá Thí nghiệm NPSC</title>
+<style>
+/* VOICE: công cụ nghiệp vụ, rõ ràng, nghiêm túc như một phiếu báo giá in
+   IDEA: tờ báo giá của NPSC: đầu trang logo, bảng hạng mục, dòng tổng in đậm
+   PICTURE: chính công cụ: danh sách định mức và tờ báo giá xem trước
+   COLOUR and TYPE: xanh EVN #0b4ea2 chủ đạo, đỏ NPC #e2231a nhấn, nền trắng; Be Vietnam Pro
+   LAYOUT: thanh trên xanh + tab; nội dung 1240px; trên điện thoại xếp dọc */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0b1526);--card:light-dark(#fff,#12213a);--ink:light-dark(#0d1b2e,#e6edf7);--mut:light-dark(#5a6b82,#9db0c9);--line:light-dark(#dbe3ee,#24385a);--blue:#0b4ea2;--deep:light-dark(#073477,#0a2a5c);--red:#e2231a;--soft:light-dark(#e8f0fb,#16305a);--ok:light-dark(#0f7a3d,#5fd18f);--warn:light-dark(#a35b00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--deep);color:#fff}
+.top{max-width:1240px;margin:auto;display:flex;gap:16px;align-items:center;padding:10px max(3vw,14px);flex-wrap:wrap}
+.top img{height:84px;background:#fff;border-radius:8px;padding:6px 10px}
+@media(max-width:640px){.top img{height:64px}}
+.top h1{font-size:19px;margin:0;font-weight:700;flex:1;line-height:1.2}
+.top h1 small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
+.role{display:flex;gap:6px;align-items:center;font-size:13px}
+.role select{background:#fff1;color:#fff;border:1px solid #fff5;border-radius:8px;padding:6px 8px;font:inherit}
+.role select option{color:#000}
+nav{max-width:1240px;margin:auto;display:flex;gap:2px;padding:0 max(3vw,14px);overflow-x:auto}
+nav button{background:none;border:0;color:#fffb;padding:12px 14px;font:600 14.5px inherit;font-family:inherit;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:#fff;border-color:var(--red)}
+main{max-width:1240px;margin:auto;padding:18px max(3vw,14px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:42px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn{font:600 14px inherit;font-family:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:42px}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.r{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+h2{font-size:22px;margin:0 0 4px;line-height:1.2}h3{font-size:16px;margin:14px 0 8px}
+.mut{color:var(--mut);font-size:13px}
+.list{max-height:68vh;overflow:auto;border-top:1px solid var(--line);margin-top:10px}
+.it{padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:baseline}
+.it:hover,.it.on{background:var(--soft)}
+.code{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-theme=dark] .code{color:#7fb0ff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mut);font-weight:600;background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sec td{font-weight:700;background:var(--bg)}
+tr.tot td{font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.kv div{background:var(--soft);border-radius:10px;padding:10px 12px}
+.kv b{display:block;font-size:clamp(17px,2.4vw,22px);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.s-nhap{background:#e9edf3;color:#334}.s-cho{background:#fff1d6;color:#8a4b00}.s-duyet{background:#dcf3e4;color:#0f6b36}.s-gui{background:#dce9fb;color:#0b4ea2}.s-tra{background:#fde2e0;color:#a3170f}.s-kh{background:#d7f5ef;color:#06705d}.s-tc{background:#eee;color:#666}
+.sheet{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:28px 30px;font-size:13.5px}
+.sheet table{font-size:13px}.sheet th{background:#eef3fa;color:#123}.sheet td,.sheet th{border:1px solid #9aa8bb}
+.sh-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border-bottom:2px solid #0b4ea2;padding-bottom:10px}
+.sh-head img{height:76px}
+.sheet.m2 table{font-size:11px}.sheet.m2 td,.sheet.m2 th{padding:4px 5px}.sheet.m2 th{white-space:pre-line;text-align:center}.sheet.m2 td.w{white-space:pre-line}
+.mau{display:block;width:100%;text-align:left;margin:8px 0;padding:12px}.mau b{display:block}
+.sh-title{text-align:center;font-size:19px;font-weight:700;margin:14px 0 2px;color:#0b4ea2}
+.log{font-size:13px;border-left:3px solid var(--line);padding-left:10px}
+.log div{margin:6px 0}
+.pill{display:flex;gap:6px;flex-wrap:wrap}
+.pill button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:13px inherit;font-family:inherit;cursor:pointer;min-height:36px}
+.pill button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.dlg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
+.dlg.on{display:flex}.dlg .card{max-width:720px;width:100%;max-height:88vh;overflow:auto}
+.note{font-size:12.5px;color:var(--mut);margin-top:6px}
+.banner{background:#fff4e5;color:#6b3d00;border:1px solid #ffd59a;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:14px}
+:root[data-theme=dark] .banner{background:#3a2a10;color:#ffd59a;border-color:#6b4a14}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.it{grid-template-columns:84px minmax(0,1fr)}.it .mut:last-child{display:none}.kv{grid-template-columns:minmax(0,1fr)}.sheet{padding:14px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <img src="logo.png" alt="EVNNPC - Công ty Dịch vụ Điện lực miền Bắc">
+    <h1>Báo giá Thí nghiệm<small>Công ty Dịch vụ Điện lực miền Bắc (NPSC) · bản dùng thử</small></h1>
+    <label class="role">Vai trò
+      <select id="role">
+        <option value="admin">Admin</option>
+        <option value="nv" selected>Nhân viên báo giá</option>
+        <option value="xem">Chỉ xem</option>
+        <option value="kh">Khách hàng</option>
+      </select>
+    </label>
+  </div>
+  <nav id="tabs">
+    <button data-v="dm" class="on">Tra cứu định mức</button>
+    <button data-v="bg">Báo giá</button>
+    <button data-v="kh">Khách hàng & mẫu</button>
+    <button data-v="dg">Đơn giá</button>
+  </nav>
+</header>
+<main id="main"><p class="mut">Đang tải dữ liệu định mức…</p></main>
+<div class="dlg" id="dlg"><div class="card" id="dlgc"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=n=>Math.round(n||0).toLocaleString('vi-VN');
+const fq=n=>(+n).toLocaleString('vi-VN',{maximumFractionDigits:4});
+const CH={EA:'I. Máy phát, động cơ, máy biến áp lực',EB:'II. Khí cụ điện, trang bị điện',EC:'III. Chống sét van, tiếp đất',ED:'IV. Rơ le bảo vệ, tự động',EE:'V. Thiết bị đo lường điện',EF:'VI. Thiết bị đo lường nhiệt',EG:'VII. Mạch điều khiển, đo lường, bảo vệ, tín hiệu',EH:'VIII. Mẫu hóa',EI:'IX. Tổ hợp phục vụ thí nghiệm'};
+const ST={nhap:['Nháp','s-nhap'],cho:['Chờ duyệt','s-cho'],duyet:['Đã duyệt','s-duyet'],tra:['Trả lại','s-tra'],gui:['Đã gửi khách','s-gui'],kh:['Khách chấp nhận','s-kh'],tc:['Khách từ chối','s-tc']};
+const ROLE={admin:'Admin',nv:'Nhân viên báo giá',xem:'Chỉ xem',kh:'Khách hàng'};
+let D=null, view='dm', role='nv', sel=null, q='', ch='', db=null, dl=null;
+let P={cpc:65,tl:6,vat:8,move:0,over:{}};
+let quotes=[], custs=[], tpls=[], cur=null, qFilter='all';
+
+// ---------- storage: shared db when available, else this browser ----------
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('npsc_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('npsc_'+k,JSON.stringify(v))}catch(e){}}};
+async function save(col,obj){
+  if(db){try{await db.collection(col).doc(obj.id).set(obj);return}catch(e){console.warn(e)}}
+  const arr=col==='quotes'?quotes:col==='custs'?custs:tpls; LS.set(col,arr);
+}
+async function saveP(){ if(db){try{await db.doc('settings/params').set(P);return}catch(e){}} LS.set('params',P) }
+function loadLocal(){quotes=LS.get('quotes',[]);custs=LS.get('custs',[]);tpls=LS.get('tpls',[]);P=Object.assign(P,LS.get('params',{}))}
+
+// ---------- pricing ----------
+function rp(code,kv){const o=P.over[code];if(o&&o[kv]!=null)return o[kv];return D.res[code]?.p[kv]||0}
+const TT={khop:['Soát tay: khớp TT 05','s-duyet'],khac:['Đã sửa theo TT 05','s-cho'],moi:['Bổ sung từ TT 05','s-gui'],auto:['Khớp TT 05 (tự động)','s-duyet']};let tf='';
+function price(n,kv,gia){
+  const s={VL:0,NC:0,M:0};for(const k of n.k)s[k.t]+=k.q*(gia&&gia[k.r]!=null?gia[k.r]:rp(k.r,kv));if(n.vlk)s.VL*=1+n.vlk/100;
+  const T=s.VL+s.NC+s.M,C=s.NC*P.cpc/100,TL=(T+C)*P.tl/100;return{...s,T,C,TL,G:Math.round(T+C+TL)}
+}
+const byCode=c=>D.norms.find(n=>n.c===c);
+
+// ---------- Vietnamese number to words ----------
+function words(n){n=Math.round(n);if(!n)return'Không đồng';const d=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+ const g3=(x,full)=>{const h=Math.floor(x/100),t=Math.floor(x%100/10),u=x%10;let s=[];if(full||h)s.push(d[h]+' trăm');
+  if(t>1){s.push(d[t]+' mươi');if(u===1)s.push('mốt');else if(u===5)s.push('lăm');else if(u)s.push(d[u])}
+  else if(t===1){s.push('mười');if(u===5)s.push('lăm');else if(u)s.push(d[u])}
+  else if(u){if(full||h)s.push('linh');s.push(d[u])}return s.join(' ')};
+ const units=['',' nghìn',' triệu',' tỷ'];let parts=[],i=0,x=n;
+ while(x>0){const c=x%1000;x=Math.floor(x/1000);if(c)parts.unshift(g3(c,x>0)+units[i%4]+(i>=4&&i%4===0?' tỷ':''));i++}
+ const s=parts.join(' ').replace(/\s+/g,' ').trim();return s[0].toUpperCase()+s.slice(1)+' đồng chẵn'}
+
+// ---------- views ----------
+function setView(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render()}
+function render(){
+  const m=$('#main');
+  if(!D){m.innerHTML='<p class="mut">Đang tải dữ liệu định mức…</p>';return}
+  m.innerHTML=(role==='kh'&&view!=='bg'?'<div class="banner">Khách hàng chỉ xem được báo giá của công ty mình. Các trang khác đang hiển thị để bạn tham khảo trong bản demo.</div>':'')+
+   ({dm:vDM,bg:vBG,kh:vKH,dg:vDG}[view])();
+  bind();
+}
+function vDM(){
+  const ql=q.toLowerCase();
+  const L=D.norms.filter(n=>(!ch||n.c.startsWith(ch))&&(!ql||n.c.toLowerCase().includes(ql)||n.n.toLowerCase().includes(ql)));
+  const n=sel&&byCode(sel);
+  return `<div class="grid2"><section class="card">
+   <h2>Định mức thí nghiệm</h2>
+   <div class="row" style="margin-top:8px"><input id="q" placeholder="Tìm mã hoặc tên công tác, ví dụ: chống sét van" value="${esc(q)}" style="flex:1 1 220px">
+   <select id="ch"><option value="">Tất cả chương</option>${Object.entries(CH).map(([k,v])=>`<option value="${k}"${ch===k?' selected':''}>${v}</option>`).join('')}</select></div>
+   <div class="list">${L.slice(0,300).map(n=>`<div class="it${n.c===sel?' on':''}" data-c="${esc(n.c)}"><span class="code">${esc(n.c)}</span><span>${esc(n.n)}</span><span class="mut">${esc(n.u)}</span></div>`).join('')||'<p class="mut" style="padding:12px">Không có mã nào khớp.</p>'}
+   ${L.length>300?`<p class="mut" style="padding:10px">Hiện 300/${L.length} mã. Gõ thêm để lọc.</p>`:''}</div></section>
+   <section class="card">${n?detail(n):'<h2>Chọn một mã định mức</h2><p class="mut">Bên phải sẽ hiện thành phần hao phí và đơn giá tính sẵn cho 3 khu vực.</p>'}</section></div>`;
+}
+function detail(n){
+  const p=[0,1,2].map(k=>price(n,k));
+  const sec=t=>n.k.filter(k=>k.t===t).map(k=>`<tr><td>${esc(k.n)}<div class="mut">${esc(k.r)}</div></td><td>${esc(k.u)}</td><td class="n">${fq(k.q)}</td><td class="n">${fm(rp(k.r,0))}</td><td class="n">${fm(k.q*rp(k.r,0))}</td></tr>`).join('');
+  return `<span class="code">${esc(n.c)}</span><h2>${esc(n.n)}</h2><p class="mut">Đơn vị: ${esc(n.u)} · ${esc(CH[n.c.slice(0,2)]||'')}${n.g?' · '+esc(n.g):''}</p>
+  <div class="kv">${p.map((x,i)=>`<div><span class="mut">Khu vực ${i+1}, trước thuế</span><b>${fm(x.G)} đ</b></div>`).join('')}</div>
+  <div class="scroll"><table><thead><tr><th>Thành phần hao phí</th><th>ĐVT</th><th class="n">Định mức</th><th class="n">Giá KV1</th><th class="n">Thành tiền</th></tr></thead><tbody>
+  <tr class="sec"><td colspan="5">Vật liệu</td></tr>${sec('VL')}<tr class="sec"><td colspan="5">Nhân công</td></tr>${sec('NC')}<tr class="sec"><td colspan="5">Máy thi công</td></tr>${sec('M')}</tbody></table></div>
+  <h3>Cách tính (khu vực 1)</h3><table><tbody>
+  <tr><td>Vật liệu VL</td><td class="n">${fm(p[0].VL)}</td></tr><tr><td>Nhân công NC</td><td class="n">${fm(p[0].NC)}</td></tr>${n.vlk?`<tr><td colspan=2 class=mut>Vật liệu đã gồm vật liệu khác ${n.vlk}%</td></tr>`:''}<tr><td>Máy thi công M</td><td class="n">${fm(p[0].M)}</td></tr>
+  <tr><td>Chi phí chung C = ${P.cpc}% × NC</td><td class="n">${fm(p[0].C)}</td></tr><tr><td>Thu nhập chịu thuế tính trước TL = ${P.tl}% × (VL+NC+M+C)</td><td class="n">${fm(p[0].TL)}</td></tr>
+  <tr class="tot"><td>Đơn giá trước thuế</td><td class="n">${fm(p[0].G)}</td></tr></tbody></table>
+  ${canEdit()?`<div class="row" style="margin-top:12px"><button class="btn p" data-add="${esc(n.c)}">Thêm vào báo giá đang mở</button></div>`:''}`;
+}
+const canEdit=()=>role==='nv'||role==='admin';
+function vBG(){
+  if(cur)return vQuote();
+  const L=quotes.filter(x=>(qFilter==='all'||x.st===qFilter)&&(role!=='kh'||['gui','kh','tc'].includes(x.st))).sort((a,b)=>b.ts-a.ts);
+  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Báo giá</h2><p class="mut">${quotes.length} báo giá</p></div>
+  ${canEdit()?'<div class="row"><button class="btn p" id="newq">Tạo báo giá</button><button class="btn" id="fromtpl">Tạo từ mẫu công ty</button></div>':''}</div>
+  <div class="pill" style="margin:10px 0">${[['all','Tất cả'],...Object.entries(ST).map(([k,v])=>[k,v[0]])].map(([k,v])=>`<button data-f="${k}" class="${qFilter===k?'on':''}">${v}</button>`).join('')}</div>
+  ${role==='kh'?'<p class="banner">Bạn đang xem với vai trò Khách hàng: chỉ thấy báo giá đã được gửi.</p>':''}
+  <div class="scroll"><table class="stack"><thead><tr><th>Số</th><th>Khách hàng</th><th>Mẫu</th><th class="n">Tổng sau thuế</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
+  ${L.map(x=>`<tr data-q="${esc(x.id)}" style="cursor:pointer"><td><b>${esc(x.so)}</b></td><td>${esc(x.kh.ten)}</td><td>Mẫu ${m2(x)?2:1} · KV${x.kv+1}</td><td class="n">${fm(tot(x).sau)}</td><td><span class="tag ${ST[x.st][1]}">${ST[x.st][0]}</span></td><td class="mut">${new Date(x.ts).toLocaleString('vi-VN')}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Chưa có báo giá. Bấm "Tạo báo giá" để bắt đầu.</td></tr>'}
+  </tbody></table></div></section>`;
+}
+function tot(x){const tr=x.lines.reduce((s,l)=>s+Math.round(l.dg*l.sl),0)+Math.round((x.move||0));const v=Math.round(tr*P.vat/100);return{tr,v,sau:tr+v}}
+function editable(){return cur&&canEdit()&&['nhap','tra'].includes(cur.st)}
+function vQuote(){
+  const x=cur,t=tot(x),ed=editable();
+  const act=[];
+  if(ed){act.push('<button class="btn" id="qsave">Lưu nháp</button>','<button class="btn p" id="qsend">Gửi duyệt</button>')}
+  if(role==='admin'&&x.st==='cho')act.push('<button class="btn p" id="qok">Duyệt</button>','<button class="btn r" id="qback">Trả lại</button>');
+  if(canEdit()&&x.st==='duyet')act.push('<button class="btn p" id="qmail">Gửi cho khách</button>');
+  if(role==='kh'&&x.st==='gui')act.push('<button class="btn p" id="qacc">Chấp nhận</button>','<button class="btn r" id="qrej">Từ chối</button>');
+  if(canEdit()&&!ed)act.push('<button class="btn" id="qcopy">Tạo bản sửa đổi</button>');
+  if(role==='admin')act.push('<button class="btn r" id="qdel">Xóa báo giá</button>');
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="qclose">← Danh sách</button><div class="row">${act.join('')}</div></div>
+  <div class="grid2"><section class="card">
+   <div class="row" style="justify-content:space-between"><h2>Báo giá số ${esc(x.so)}</h2><span class="tag ${ST[x.st][1]}">${ST[x.st][0]}</span></div>
+   <h3>Khách hàng</h3>
+   <div class="row"><input id="kt" placeholder="Tên đơn vị" value="${esc(x.kh.ten)}" ${ed?'':'disabled'} style="flex:2 1 220px" list="klist"><input id="km" placeholder="Mã số thuế" value="${esc(x.kh.mst)}" ${ed?'':'disabled'} style="flex:1 1 140px"></div>
+   <datalist id="klist">${custs.map(c=>`<option value="${esc(c.ten)}">`).join('')}</datalist>
+   <div class="row" style="margin-top:8px"><input id="kd" placeholder="Địa chỉ" value="${esc(x.kh.dc)}" ${ed?'':'disabled'} style="flex:2 1 220px"><input id="kp" placeholder="Điện thoại" value="${esc(x.kh.dt)}" ${ed?'':'disabled'} style="flex:1 1 140px"></div>
+   <div class="row" style="margin-top:8px"><input id="kl" placeholder="Người liên hệ" value="${esc(x.kh.lh)}" ${ed?'':'disabled'} style="flex:1 1 180px">
+   <label>Ngày lập <input id="ngay" type="date" value="${esc(x.ngay||new Date(x.ts).toISOString().slice(0,10))}" ${ed?'':'disabled'}></label><select id="kv" ${ed?'':'disabled'}>${[0,1,2].map(i=>`<option value="${i}"${x.kv===i?' selected':''}>Khu vực ${i+1}</option>`).join('')}</select>
+   <select id="mau" ${ed?'':'disabled'}><option value="1"${m2(x)?'':' selected'}>Mẫu báo giá 1</option><option value="2"${m2(x)?' selected':''}>Mẫu báo giá 2</option></select></div>
+   ${m2(x)?`<h3>Mẫu báo giá 2</h3>
+   <input id="td" placeholder="Tiêu đề bảng, ví dụ: Bảng thống kê yêu cầu thí nghiệm điện nhà xưởng …" value="${esc(x.tieuDe||'')}" ${ed?'':'disabled'} style="width:100%">
+   <input id="khu" placeholder="Các xưởng / khu, cách nhau bằng dấu ; (ví dụ: Xưởng A; Xưởng B; Khu F)" value="${esc((x.khu||[]).join('; '))}" ${ed?'':'disabled'} style="width:100%;margin-top:8px">
+   <p class="mut" style="margin:4px 0 0">Tổng số lượng mỗi hạng mục = cộng số lượng các xưởng.</p>`:''}
+   <h3>Hạng mục thí nghiệm</h3>
+   ${ed?`<div class="row"><input id="addq" placeholder="Gõ mã hoặc tên để thêm, ví dụ EC.11010 hoặc cầu chì" style="flex:1" list="nlist"><button class="btn p" id="addb">Thêm</button><button class="btn" id="addfix">Thêm dòng giá cố định</button></div>
+   <datalist id="nlist">${D.norms.map(n=>`<option value="${esc(n.c)} · ${esc(n.n)}">`).join('')}</datalist>`:''}
+   <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Hạng mục</th><th class="n">SL</th><th class="n">Hệ số</th><th class="n">Đơn giá</th>${ed?'<th></th>':''}</tr></thead><tbody>
+   ${x.lines.map((l,i)=>{const kh=m2(x)?(x.khu||[]):[];const ip='style="width:100%;margin-top:4px;min-height:36px;font-size:14px"';return `<tr><td>${l.c?`<span class="code">${esc(l.c)}</span> ${esc(l.n)}<div class="mut">${esc(l.u)}</div>`:`<span class="code">Giá cố định</span>`}${ed?`<input data-ln="${i}" data-k="ghi" placeholder="${l.c?'Tên hiển thị trên báo giá (tuỳ chọn)':'Tên hạng mục'}" value="${esc(l.ghi||'')}" ${ip}>${l.c?'':`<input data-ln="${i}" data-k="u" placeholder="Đơn vị tính" value="${esc(l.u||'')}" ${ip}>`}${m2(x)?`<input data-ln="${i}" data-k="ts" placeholder="Tần suất kiểm tra, ví dụ 1 lần/năm 1次/年" value="${esc(l.ts||'')}" ${ip}>`:''}`:(!l.c?`<div>${esc(l.ghi)}</div>`:'')}
+   ${kh.length?`<div class="row" style="margin-top:6px;gap:6px">${kh.map((k,j)=>`<label style="font-size:12px">${esc(k)}<br>${ed?`<input data-ln="${i}" data-s="${j}" type="number" min="0" step="any" value="${(l.slk||[])[j]||0}" style="width:70px">`:fq((l.slk||[])[j]||0)}</label>`).join('')}</div>`:''}</td>
+   <td class="n">${ed&&!kh.length?`<input data-ln="${i}" data-k="sl" type="number" min="0" step="any" value="${l.sl}" style="width:76px">`:fq(l.sl)}</td>
+   <td class="n">${ed?`<input data-ln="${i}" data-k="hs" type="number" min="0" step="0.01" value="${l.hs}" style="width:76px">`:fq(l.hs)}</td>
+   <td class="n">${ed&&!l.c?`<input data-ln="${i}" data-k="dg0" type="number" min="0" step="1000" value="${l.dg0||0}" style="width:110px">`:fm(l.dg)}</td>${ed?`<td><button class="btn" data-del="${i}" aria-label="Xoá">✕</button></td>`:''}</tr>`}).join('')||`<tr><td colspan="5" class="mut">Chưa có hạng mục.</td></tr>`}
+   </tbody></table></div>
+   <div class="row" style="margin-top:10px"><label>Chi phí chuyển quân (đ) <input id="mv" type="number" value="${x.move||0}" ${ed?'':'disabled'} style="width:140px"></label></div>
+   <p class="note">Hệ số: nhập theo ghi chú của định mức (ví dụ pha thứ 2 trở đi × 0,8; MBA 2 cuộn dây × 0,8; thí nghiệm đồng thời × 0,9).</p>
+   <h3>Đơn giá riêng của báo giá này</h3>
+   <p class="mut">${x.gia?`Đang dùng đơn giá riêng: ${Object.keys(x.gia).length} tài nguyên${x.giaNguon?' · '+esc(x.giaNguon):''}.`:`Đang dùng bảng đơn giá chung, khu vực ${x.kv+1}.`}</p>
+   <div class="row"><button class="btn" id="qgia">${ed?'Mở đơn giá riêng':'Xem đơn giá riêng'}</button></div>
+   <h3>Lịch sử hoạt động</h3><div class="log">${x.log.slice().reverse().map(e=>`<div><b>${esc(e.who)}</b> · ${esc(e.what)}<div class="mut">${new Date(e.t).toLocaleString('vi-VN')}${e.note?' · '+esc(e.note):''}</div></div>`).join('')}</div>
+  </section>
+  <section><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn" id="xpdf">Xuất PDF</button><button class="btn" id="xxls">Xuất Excel</button>${canEdit()?'<button class="btn" id="xtpl">Lưu làm mẫu cho công ty</button>':''}</div>
+  <div class="sheet${m2(x)?' m2':''}" id="sheet">${sheet(x,t)}</div></section></div>`;
+}
+function ngayVN(x){const d=x.ngay?new Date(x.ngay+'T00:00'):new Date(x.ts);return `Hà Nội, ngày ${d.getDate()} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`}
+function sheet(x,t){
+  if(m2(x))return sheet2(x,t);
+  return `<div class="sh-head"><img src="logo.png" alt=""><div><b>CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC</b><div style="font-size:12px">Chi nhánh Tổng công ty Điện lực miền Bắc · Khu VP1 Bán đảo Linh Đàm, P. Hoàng Liệt, TP Hà Nội</div></div></div>
+  <div style="text-align:right;margin-top:6px;font-style:italic">${ngayVN(x)}</div>
+  <div class="sh-title">BÁO GIÁ DỊCH VỤ THÍ NGHIỆM</div><div style="text-align:center;margin-bottom:10px">Số: ${esc(x.so)}</div>
+  <div>Khách hàng: <b>${esc(x.kh.ten)||'…'}</b></div><div>Địa chỉ: ${esc(x.kh.dc)||'…'}</div><div>MST: ${esc(x.kh.mst)||'…'} &nbsp; Điện thoại: ${esc(x.kh.dt)||'…'}</div>
+  <p>Công ty Dịch vụ Điện lực miền Bắc trân trọng gửi Quý khách báo giá dịch vụ thí nghiệm như sau (áp dụng đơn giá khu vực ${x.kv+1}):</p>
+  <table><thead><tr><th>TT</th><th>Danh mục</th><th>ĐV</th><th class="n">SL</th><th class="n">Đơn giá</th><th class="n">Thành tiền</th></tr></thead><tbody>
+  <tr class="sec"><td>I</td><td colspan="5">Chi phí thí nghiệm</td></tr>
+  ${x.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.ghi||l.n)}</td><td>${esc(l.u)}</td><td class="n">${fq(l.sl)}</td><td class="n">${fm(l.dg)}</td><td class="n">${fm(l.dg*l.sl)}</td></tr>`).join('')}
+  <tr class="sec"><td>II</td><td colspan="5">Chi phí chuyển quân</td></tr><tr><td>1</td><td>Chuyển chở thiết bị</td><td>T.bộ</td><td class="n">1</td><td class="n">${fm(x.move)}</td><td class="n">${fm(x.move)}</td></tr>
+  <tr class="tot"><td colspan="5">Giá trị trước thuế</td><td class="n">${fm(t.tr)}</td></tr><tr><td colspan="5">Thuế GTGT ${P.vat}%</td><td class="n">${fm(t.v)}</td></tr>
+  <tr class="tot"><td colspan="5">Thành tiền</td><td class="n">${fm(t.sau)}</td></tr></tbody></table>
+  <p><i>Bằng chữ: ${words(t.sau)}.</i></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:18px"><div><b>KHÁCH HÀNG</b></div><div><b>KT. GIÁM ĐỐC</b>${['duyet','gui','kh'].includes(x.st)?'<div style="color:#0b4ea2;margin-top:24px">Đã duyệt</div>':''}</div></div>`;
+}
+function m2(x){return +x.mau===2}
+function soNgay(x){const d=x.ngay?new Date(x.ngay+'T00:00'):new Date(x.ts);return d}
+function sheet2(x,t){
+  const kh=x.khu||[],nc=5+kh.length+2;
+  const hd=`<tr><th rowspan="2">序號\nSTT</th><th rowspan="2">檢測設備名稱\nTên thiết bị kiểm tra</th><th rowspan="2">檢測頻率\nTần suất kiểm tra</th><th rowspan="2">數量合計\nTổng số lượng</th><th rowspan="2">度量单位\nĐơn vị tính</th>${kh.length?`<th colspan="${kh.length}">各廠區數量\nSố lượng các xưởng</th>`:''}<th rowspan="2">單價/設備\nĐơn giá/thiết bị</th><th rowspan="2">總價格\nTổng giá</th></tr><tr>${kh.map(k=>`<th>${esc(k)}</th>`).join('')}</tr>`;
+  const rows=x.lines.map((l,i)=>`<tr><td>${i+1}</td><td class="w">${esc(l.ghi||l.n)}</td><td>${esc(l.ts||'')}</td><td class="n">${fq(l.sl)}</td><td class="w">${esc(l.u)}</td>${kh.map((k,j)=>`<td class="n">${fq((l.slk||[])[j]||0)}</td>`).join('')}<td class="n">${fm(l.dg)}</td><td class="n">${fm(l.dg*l.sl)}</td></tr>`).join('');
+  const mv=x.move?`<tr><td>${x.lines.length+1}</td><td>Chi phí chuyển quân 調遣費</td><td></td><td class="n">1</td><td>Trọn gói 全套</td>${kh.map(()=>'<td></td>').join('')}<td class="n">${fm(x.move)}</td><td class="n">${fm(x.move)}</td></tr>`:'';
+  const sumK=kh.map((k,j)=>`<td class="n">${fq(x.lines.reduce((s,l)=>s+(+((l.slk||[])[j])||0),0))}</td>`).join('');
+  const d=soNgay(x);
+  return `<div class="sh-head"><img src="logo.png" alt=""><div><div style="font-size:12px">TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC</div><b>CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC</b><div style="font-size:12px">Đ/c: Số 2 Khu VP1 - Bán đảo Linh Đàm - P. Hoàng Liệt - TP. Hà Nội</div></div></div>
+  <div class="sh-title">BÁO GIÁ / 报价</div><div style="text-align:center">Số: ${esc(x.so)}</div>
+  ${x.tieuDe?`<div style="text-align:center;font-weight:700;margin:6px 0">${esc(x.tieuDe)}</div>`:''}
+  <div style="margin:6px 0">Khách hàng / 客户: <b>${esc(x.kh.ten)||'…'}</b>${x.kh.dc?' · '+esc(x.kh.dc):''}</div>
+  <div class="scroll"><table><thead>${hd}</thead><tbody>${rows}${mv}
+  <tr class="tot"><td colspan="3">TỔNG CỘNG 合計</td><td class="n">${fq(x.lines.reduce((s,l)=>s+(+l.sl||0),0))}</td><td></td>${sumK}<td></td><td class="n">${fm(t.tr)}</td></tr>
+  <tr><td colspan="${nc-1}">Thuế GTGT ${P.vat}% 增值税</td><td class="n">${fm(t.v)}</td></tr>
+  <tr class="tot"><td colspan="${nc-1}">Tổng giá sau thuế 含税总价</td><td class="n">${fm(t.sau)}</td></tr></tbody></table></div>
+  <p><i>Bằng chữ: ${words(t.sau)}.</i></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:14px"><div></div><div><i>Hà Nội, ngày ${String(d.getDate()).padStart(2,'0')} tháng ${d.getMonth()+1} năm ${d.getFullYear()}</i><div><b>KT. GIÁM ĐỐC / 代署长</b></div><div><b>PHÓ GIÁM ĐỐC / 副总监</b></div>${['duyet','gui','kh'].includes(x.st)?'<div style="color:#0b4ea2;margin-top:24px">Đã duyệt</div>':'<div style="height:48px"></div>'}</div></div>`;
+}
+function vKH(){
+  const L=custs.slice().sort((a,b)=>a.ten.localeCompare(b.ten,'vi'));
+  return `<section class="card"><h2>Khách hàng và mẫu báo giá</h2><p class="mut">Mỗi công ty có thể lưu nhiều mẫu (bộ hạng mục hay dùng). Tìm theo tên hoặc MST.</p>
+  <input id="kq" placeholder="Tìm công ty hoặc MST" style="width:100%;margin:8px 0" value="${esc(q)}">
+  <div class="scroll"><table class="stack"><thead><tr><th>Công ty</th><th>MST</th><th>Báo giá</th><th>Mẫu đã lưu</th></tr></thead><tbody>
+  ${L.filter(c=>!q||(c.ten+c.mst).toLowerCase().includes(q.toLowerCase())).map(c=>`<tr><td><b>${esc(c.ten)}</b><div class="mut">${esc(c.dc)}</div></td><td>${esc(c.mst)}</td><td>${quotes.filter(x=>x.kh.ten===c.ten).length}</td><td>${tpls.filter(t=>t.kh===c.ten).map(t=>`<button class="btn" data-tpl="${esc(t.id)}" style="margin:2px">${esc(t.ten)} (${t.lines.length})</button>`).join('')||'<span class="mut">Chưa có</span>'}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">Chưa có khách hàng. Khách hàng được lưu tự động khi lập báo giá.</td></tr>'}
+  </tbody></table></div></section>`;
+}
+function vDG(){
+  const ad=role==='admin';
+  const R=Object.entries(D.res).sort((a,b)=>a[0].localeCompare(b[0]));
+  const grp=t=>R.filter(([c])=>t==='NC'?/^(KS|N\d)/.test(c):t==='M'?/^M/.test(c):!/^(KS|N\d|M)/.test(c));
+  return `<section class="card"><h2>Bảng đơn giá chung</h2><p class="mut">Bản công khai chưa có giá tài nguyên: nhập giá ở bảng dưới (vai trò Admin) hoặc dùng "Nhập file giá tỉnh" trong từng báo giá. ${ad?'Admin sửa trực tiếp; mọi đơn giá tính lại ngay. Mỗi báo giá có thể dùng đơn giá riêng.':'Chỉ Admin được sửa. Mỗi báo giá có thể dùng đơn giá riêng.'}</p>
+  <div class="row" style="margin:10px 0">${[['cpc','Chi phí chung (% NC)'],['tl','Thu nhập chịu thuế tính trước (%)'],['vat','Thuế GTGT (%)'],['move','Chuyển quân mặc định (đ)']].map(([k,l])=>`<label style="flex:1 1 200px">${l}<br><input data-p="${k}" type="number" step="any" value="${P[k]}" ${ad?'':'disabled'} style="width:100%"></label>`).join('')}</div>
+  ${['NC','M','VL'].map(t=>`<h3>${{NC:'Nhân công (đ/công)',M:'Máy thi công (đ/ca)',VL:'Vật liệu'}[t]}</h3><div class="scroll"><table><thead><tr><th>Mã</th><th>Tên</th><th>ĐVT</th><th class="n">KV1</th><th class="n">KV2</th><th class="n">KV3</th></tr></thead><tbody>
+  ${grp(t).map(([c,r])=>`<tr><td class="code">${esc(c)}</td><td>${esc(r.n)}</td><td>${esc(r.u)}</td>${[0,1,2].map(k=>`<td class="n">${ad?`<input data-rc="${esc(c)}" data-kv="${k}" type="number" value="${Math.round(rp(c,k))}" style="width:110px;text-align:right">`:fm(rp(c,k))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`).join('')}
+  </section>`;
+}
+
+// ---------- actions ----------
+function logq(what,note){cur.log.push({t:Date.now(),who:ROLE[role],what,note});cur.ts=Date.now()}
+function newQuote(lines,mau){
+  const y=new Date().getFullYear(),n=quotes.filter(x=>x.so.endsWith('/'+y)).length+1;
+  cur={id:'q'+Date.now(),so:String(n).padStart(3,'0')+'/BG-NPSC/'+y,kh:{ten:'',mst:'',dc:'',dt:'',lh:''},kv:0,lines:lines||[],move:P.move,mau:mau||1,khu:[],tieuDe:'',st:'nhap',ts:Date.now(),log:[]};
+  logq('Tạo báo giá');quotes.push(cur);view='bg';
+}
+function addLine(code){const n=byCode(code);if(!n||!cur)return;cur.lines.push({c:n.c,n:n.n,u:n.u,sl:1,hs:1,dg:price(n,cur.kv,cur.gia).G,ghi:'',ts:'',slk:[]});fixSl()}
+function fixSl(){if(!cur||!m2(cur)||!(cur.khu||[]).length)return;const k=cur.khu.length;for(const l of cur.lines){l.slk=(l.slk||[]).slice(0,k);while(l.slk.length<k)l.slk.push(0);l.sl=l.slk.reduce((s,v)=>s+(+v||0),0)}}
+function reprice(){for(const l of cur.lines){const n=l.c&&byCode(l.c);if(n)l.dg=Math.round(price(n,cur.kv,cur.gia).G*l.hs);else if(!l.c)l.dg=Math.round((l.dg0||0)*(l.hs||1))}}
+function readForm(){if(!editable())return;const v=id=>$(id)?.value??'';Object.assign(cur.kh,{ten:v('#kt'),mst:v('#km'),dc:v('#kd'),dt:v('#kp'),lh:v('#kl')});cur.kv=+v('#kv');cur.move=+v('#mv')||0;if(v('#ngay'))cur.ngay=v('#ngay');if($('#mau'))cur.mau=+v('#mau');if($('#td'))cur.tieuDe=v('#td');if($('#khu')){const old=cur.khu||[],nk=v('#khu').split(';').map(t=>t.trim()).filter(Boolean);if(nk.join('|')!==old.join('|')){for(const l of cur.lines){const m=Object.fromEntries(old.map((k,j)=>[k,(l.slk||[])[j]||0]));l.slk=nk.map((k,j)=>m[k]??(l.slk||[])[j]??0)}cur.khu=nk}}fixSl()}
+async function persist(){await save('quotes',cur);
+  if(cur.kh.ten&&!custs.some(c=>c.ten===cur.kh.ten)){const c={id:'c'+Date.now(),...cur.kh};custs.push(c);await save('custs',c)}}
+function dialog(html){$('#dlgc').innerHTML=html;$('#dlg').classList.add('on')}
+function closeDlg(){$('#dlg').classList.remove('on')}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.dataset.x!=null)closeDlg()});
+async function exportXlsx(){
+  if(m2(cur))return exportXlsx2();
+  const x=cur,t=tot(x);const rows=[['CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC'],['BÁO GIÁ DỊCH VỤ THÍ NGHIỆM'],['Số: '+x.so],[ngayVN(x)],['Khách hàng: '+x.kh.ten],['Địa chỉ: '+x.kh.dc],['MST: '+x.kh.mst],[],['TT','Danh mục','ĐV','SL','Đơn giá','Thành tiền'],['I','Chi phí thí nghiệm']];
+  x.lines.forEach((l,i)=>rows.push([i+1,l.ghi||l.n,l.u,l.sl,l.dg,Math.round(l.dg*l.sl)]));
+  rows.push(['II','Chi phí chuyển quân'],[1,'Chuyển chở thiết bị','T.bộ',1,x.move,x.move],['','Giá trị trước thuế','','','',t.tr],['','Thuế GTGT '+P.vat+'%','','','',t.v],['','Thành tiền','','','',t.sau],['','Bằng chữ: '+words(t.sau)]);
+  if(!window.XLSX)await loadScript('lib/xlsx.full.min.js');
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:5},{wch:60},{wch:9},{wch:7},{wch:14},{wch:16}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bao gia');
+  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});await give(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
+}
+async function exportXlsx2(){
+  const x=cur,t=tot(x),kh=x.khu||[],nc=7+kh.length,d=soNgay(x);
+  const pad=(a)=>{while(a.length<nc)a.push('');return a};
+  const rows=[pad(['TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC']),pad(['CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC']),pad(['Đ/c: Số 2 Khu VP1 - Bán đảo Linh Đàm - P. Hoàng Liệt - TP. Hà Nội']),pad([]),pad(['BÁO GIÁ / 报价']),pad(['Số: '+x.so]),pad([x.tieuDe||'']),pad(['Khách hàng / 客户: '+(x.kh.ten||'')]),
+    pad(['序號\nSTT','檢測設備名稱\nTên thiết bị kiểm tra','檢測頻率\nTần suất kiểm tra','數量合計\nTổng số lượng','度量单位\nĐơn vị tính',...(kh.length?['各廠區數量\nSố lượng các xưởng',...kh.slice(1).map(()=>'')]:[]),'單價/設備\nĐơn giá/thiết bị','總價格\nTổng giá']),
+    pad(['','','','','',...kh,'',''])];
+  const h0=rows.length;
+  x.lines.forEach((l,i)=>rows.push([i+1,l.ghi||l.n,l.ts||'',l.sl,l.u,...kh.map((k,j)=>(l.slk||[])[j]||0),l.dg,Math.round(l.dg*l.sl)]));
+  if(x.move)rows.push([x.lines.length+1,'Chi phí chuyển quân 調遣費','',1,'Trọn gói 全套',...kh.map(()=>''),x.move,x.move]);
+  rows.push(['TỔNG CỘNG 合計','','',x.lines.reduce((s,l)=>s+(+l.sl||0),0),'',...kh.map((k,j)=>x.lines.reduce((s,l)=>s+(+((l.slk||[])[j])||0),0)),'',t.tr]);
+  rows.push(pad(['','Thuế GTGT '+P.vat+'% 增值税']).map((v,i)=>i===nc-1?t.v:v));
+  rows.push(pad(['','Tổng giá sau thuế 含税总价']).map((v,i)=>i===nc-1?t.sau:v));
+  rows.push(pad(['','Bằng chữ: '+words(t.sau)]),pad([]));
+  const r0=rows.length;
+  rows.push(pad([]).map((v,i)=>i===nc-3?`Hà Nội, ngày ${String(d.getDate()).padStart(2,'0')} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`:v));
+  rows.push(pad([]).map((v,i)=>i===nc-3?'KT. GIÁM ĐỐC / 代署长':v),pad([]).map((v,i)=>i===nc-3?'PHÓ GIÁM ĐỐC / 副总监':v));
+  if(!window.XLSX)await loadScript('lib/xlsx.full.min.js');
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:6},{wch:48},{wch:12},{wch:10},{wch:12},...kh.map(()=>({wch:10})),{wch:14},{wch:16}];
+  const M=(r1,c1,r2,c2)=>({s:{r:r1,c:c1},e:{r:r2,c:c2}});
+  ws['!merges']=[...[0,1,2,4,5,6,7].map(r=>M(r,0,r,nc-1)),...[0,1,2,3,4,nc-2,nc-1].map(c=>M(h0-2,c,h0-1,c)),...(kh.length>1?[M(h0-2,5,h0-2,4+kh.length)]:[]),M(h0+x.lines.length+(x.move?1:0),0,h0+x.lines.length+(x.move?1:0),2),...[0,1,2].map(k=>M(r0+k,nc-3,r0+k,nc-1))];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bang TH Gia');
+  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});await give(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
+}
+async function exportPdf(){
+  if(!window.html2pdf)await loadScript('lib/html2pdf.bundle.min.js');
+  // Dựng bản sao tờ báo giá ở đầu trang, bề rộng cố định, để PDF không bị trắng khi trang đang cuộn hoặc màn hình hẹp
+  const ngang=m2(cur),w=ngang?1060:730,vo=document.createElement('div'),box=document.createElement('div');
+  box.className=$('#sheet').className;box.innerHTML=$('#sheet').innerHTML;
+  box.style.cssText=`width:${w}px;box-sizing:border-box;padding:12px 14px;background:#fff;border:0`;
+  box.querySelectorAll('.scroll').forEach(e=>e.style.overflow='visible');
+  vo.style.cssText='position:fixed;left:-20000px;top:0';vo.append(box);
+  const sy=window.scrollY;window.scrollTo(0,0);document.body.append(vo);
+  let blob;try{blob=await html2pdf().set({margin:8,filename:'x.pdf',image:{type:'jpeg',quality:.95},pagebreak:{mode:['css','legacy']},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:w},jsPDF:{unit:'mm',format:'a4',orientation:ngang?'landscape':'portrait'}}).from(box).outputPdf('blob')}finally{vo.remove();window.scrollTo(0,sy)}
+  await give(blob,'BaoGia_'+cur.so.replace(/\//g,'-')+'.pdf');
+}
+async function give(blob,name){
+  if(window.AndroidApp){const b64=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
+    const ok=AndroidApp.share(b64,name,blob.type||'application/octet-stream');if(cur){logq('Xuất file',name);await persist();render()}if(!ok)dialog(`<h2>Chưa lưu được file</h2><button class="btn" data-x>Đóng</button>`);return}
+  if(dl){try{await dl.save({filename:name,data:blob});logq('Xuất file',name);await persist();render();return}catch(e){dialog(`<h2>Chưa tải được file</h2><p>${esc(e.message||'Trình xem đã từ chối lưu file.')}</p><button class="btn" data-x>Đóng</button>`);return}}
+  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);if(cur){logq('Xuất file',name);await persist();render()}return}
+  dialog(`<h2>Trình xem này chưa cho phép tải file</h2><p>Trong ứng dụng chính thức, nút này tải file ${esc(name)} về máy.</p><button class="btn" data-x>Đóng</button>`);
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện'));document.head.append(s)})}
+
+function bind(){
+  const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};
+  on('#q','input',e=>{q=e.target.value;const p=e.target.selectionStart;render();const i=$('#q');i.focus();i.setSelectionRange(p,p)});
+  on('#ch','change',e=>{ch=e.target.value;render()});
+  on('#kq','input',e=>{q=e.target.value;const p=e.target.selectionStart;render();const i=$('#kq');i.focus();i.setSelectionRange(p,p)});
+  document.querySelectorAll('.it').forEach(el=>el.onclick=()=>{sel=el.dataset.c;render()});
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{if(!cur||!editable())newQuote();addLine(b.dataset.add);setView('bg')});
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{qFilter=b.dataset.f;render()});
+  document.querySelectorAll('[data-q]').forEach(r=>r.onclick=()=>{cur=quotes.find(x=>x.id===r.dataset.q);render()});
+  on('#newq','click',()=>dialog(`<h2>Chọn mẫu báo giá</h2>
+   <button class="btn mau" data-mau="1"><b>Mẫu báo giá 1</b><span class="mut">Báo giá dịch vụ thí nghiệm tiếng Việt: danh mục, số lượng, đơn giá, thuế GTGT, bằng chữ.</span></button>
+   <button class="btn mau" data-mau="2"><b>Mẫu báo giá 2</b><span class="mut">Bảng thống kê song ngữ Việt – Trung theo từng xưởng/khu: tần suất kiểm tra, số lượng từng xưởng, đơn giá/thiết bị, tổng giá.</span></button>
+   <button class="btn" data-x>Huỷ</button>`)||setTimeout(()=>document.querySelectorAll('[data-mau]').forEach(b=>b.onclick=()=>{closeDlg();newQuote(null,+b.dataset.mau);render();giaDialog()})));
+  on('#fromtpl','click',()=>dialog(`<h2>Tạo từ mẫu công ty</h2>${tpls.length?tpls.map(t=>`<button class="btn" data-tpl="${esc(t.id)}" style="display:block;width:100%;text-align:left;margin:6px 0"><b>${esc(t.kh)}</b> · ${esc(t.ten)} (${t.lines.length} hạng mục)</button>`).join(''):'<p class="mut">Chưa có mẫu. Mở một báo giá và bấm "Lưu làm mẫu cho công ty".</p>'}<button class="btn" data-x>Đóng</button>`));
+  document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>useTpl(b.dataset.tpl));
+  on('#qclose','click',()=>{readForm();cur=null;render()});
+  document.querySelectorAll('[data-ln]').forEach(i=>i.onchange=()=>{const l=cur.lines[+i.dataset.ln];if(i.dataset.s!=null){l.slk=l.slk||[];l.slk[+i.dataset.s]=+i.value||0}else{const k=i.dataset.k;l[k]=['ghi','u','ts'].includes(k)?i.value:(+i.value||0)}reprice();readForm();render()});
+  on('#addfix','click',()=>{readForm();cur.lines.push({c:'',n:'',u:'',sl:1,hs:1,dg0:0,dg:0,ghi:'',ts:'',slk:[]});fixSl();render()});
+  on('#mau','change',()=>{readForm();render()});on('#khu','change',()=>{readForm();render()});on('#td','change',()=>{readForm();render()});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{readForm();cur.lines.splice(+b.dataset.del,1);render()});
+  on('#kv','change',()=>{readForm();reprice();render()});
+  on('#mv','change',()=>{readForm();render()});
+  on('#kt','change',()=>{const c=custs.find(c=>c.ten===$('#kt').value);if(c){Object.assign(cur.kh,{ten:c.ten,mst:c.mst,dc:c.dc,dt:c.dt,lh:c.lh});readKeep()}else readForm();render()});
+  const addFn=()=>{readForm();const v=$('#addq').value.trim();const code=v.split(' ')[0].toUpperCase();const n=byCode(code)||D.norms.find(n=>n.n.toLowerCase().includes(v.toLowerCase()));if(n){addLine(n.c);reprice();render()}};
+  on('#addb','click',addFn);on('#addq','keydown',e=>{if(e.key==='Enter')addFn()});
+  on('#qsave','click',async()=>{readForm();logq('Lưu nháp');await persist();render()});
+  on('#qsend','click',async()=>{readForm();if(!cur.kh.ten||!cur.lines.length){dialog('<h2>Chưa đủ thông tin</h2><p>Cần tên khách hàng và ít nhất 1 hạng mục.</p><button class="btn" data-x>Đóng</button>');return}cur.st='cho';logq('Gửi duyệt');await persist();render()});
+  on('#qok','click',async()=>{cur.st='duyet';logq('Duyệt báo giá');await persist();render()});
+  on('#qback','click',()=>dialog(`<h2>Trả lại báo giá</h2><textarea id="why" rows="3" style="width:100%" placeholder="Lý do (bắt buộc)"></textarea><div class="row" style="margin-top:10px"><button class="btn r" id="dback">Trả lại</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dback','click',async()=>{const w=$('#why').value.trim();if(!w)return;cur.st='tra';logq('Trả lại',w);closeDlg();await persist();render()})));
+  on('#qmail','click',()=>dialog(`<h2>Gửi báo giá cho khách</h2><p>Bản demo không gửi email thật. Ứng dụng chính thức sẽ gửi PDF đính kèm tới địa chỉ dưới đây và ghi vào lịch sử.</p><input id="mto" type="email" placeholder="Email khách hàng" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn p" id="dmail">Đánh dấu đã gửi</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dmail','click',async()=>{cur.st='gui';logq('Gửi cho khách',$('#mto').value||'');closeDlg();await persist();render()})));
+  on('#qacc','click',async()=>{cur.st='kh';logq('Khách hàng chấp nhận');await persist();render()});
+  on('#qrej','click',async()=>{cur.st='tc';logq('Khách hàng từ chối');await persist();render()});
+  on('#qgia','click',()=>{readForm();giaDialog()});
+  on('#qdel','click',()=>dialog(`<h2>Xóa báo giá ${esc(cur.so)}?</h2><p>Báo giá và lịch sử của nó sẽ bị xóa vĩnh viễn.</p><div class="row"><button class="btn r" id="ddel">Xóa</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#ddel','click',async()=>{const id=cur.id;quotes=quotes.filter(x=>x.id!==id);cur=null;closeDlg();if(db){try{await db.collection('quotes').doc(id).delete()}catch(e){console.warn(e)}}LS.set('quotes',quotes);render()})));
+  on('#qcopy','click',async()=>{const o=cur;newQuote(JSON.parse(JSON.stringify(o.lines)));cur.kh={...o.kh};cur.kv=o.kv;cur.move=o.move;cur.mau=o.mau||1;cur.khu=[...(o.khu||[])];cur.tieuDe=o.tieuDe||'';if(o.gia){cur.gia={...o.gia};cur.giaNguon=o.giaNguon}cur.so=o.so+'-SĐ';logq('Tạo bản sửa đổi','từ '+o.so);await persist();render()});
+  on('#xtpl','click',()=>dialog(`<h2>Lưu làm mẫu</h2><p class="mut">Mẫu gắn với công ty ${esc(cur.kh.ten||'(chưa có tên)')}.</p><input id="tn" placeholder="Tên mẫu, ví dụ TBA 35kV tiêu chuẩn" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn p" id="dtpl">Lưu mẫu</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dtpl','click',async()=>{readForm();const t={id:'t'+Date.now(),kh:cur.kh.ten||'Chưa đặt tên',ten:$('#tn').value||'Mẫu '+(tpls.length+1),lines:cur.lines.map(l=>({c:l.c,sl:l.sl,hs:l.hs,ghi:l.ghi,u:l.u,ts:l.ts,slk:l.slk,dg0:l.dg0})),move:cur.move,mau:cur.mau||1,khu:cur.khu||[],tieuDe:cur.tieuDe||'',khInfo:{...cur.kh}};tpls.push(t);await save('tpls',t);closeDlg();render()})));
+  on('#xxls','click',()=>{readForm();exportXlsx().catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
+  on('#xpdf','click',()=>{readForm();exportPdf().catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
+  document.querySelectorAll('[data-p]').forEach(i=>i.onchange=async()=>{P[i.dataset.p]=+i.value;await saveP();render()});
+  document.querySelectorAll('[data-rc]').forEach(i=>i.onchange=async()=>{const c=i.dataset.rc;P.over[c]=P.over[c]||[null,null,null];P.over[c][+i.dataset.kv]=+i.value;await saveP()});
+}
+// ---------- đơn giá riêng cho từng báo giá ----------
+function resUsed(x){const set=new Set();for(const l of x.lines){const n=byCode(l.c);if(n)n.k.forEach(k=>set.add(k.r))}return set}
+function giaDialog(){
+  const x=cur,ed=editable(),used=resUsed(x);
+  const R=Object.entries(D.res).filter(([c])=>!used.size||used.has(c)||(x.gia&&x.gia[c]!=null)).sort((a,b)=>a[0].localeCompare(b[0]));
+  const val=c=>x.gia&&x.gia[c]!=null?x.gia[c]:rp(c,x.kv);
+  dialog(`<h2>Đơn giá riêng · Báo giá ${esc(x.so)}</h2>
+  <p class="mut">Áp dụng riêng cho báo giá này, không ảnh hưởng bảng đơn giá chung. Chọn một cách nhập:</p>
+  ${ed?`<div class="row" style="margin:8px 0">
+    <label>Khu vực <select id="gkv">${[0,1,2].map(i=>`<option value="${i}"${x.kv===i?' selected':''}>Khu vực ${i+1}</option>`).join('')}</select></label>
+    <button class="btn" id="gauto">Tự cập nhật từ bảng giá chung</button>
+    <label class="btn" style="cursor:pointer">Nhập file giá tỉnh<input id="gfile" type="file" accept=".pdf,.xlsx,.xls,.csv" multiple hidden></label>
+    ${x.gia?'<button class="btn r" id="gclr">Bỏ đơn giá riêng</button>':''}
+  </div>
+`:''}
+  <p id="gmsg" class="mut"></p>
+  <div class="scroll" style="max-height:50vh"><table><thead><tr><th>Mã</th><th>Tài nguyên</th><th>ĐVT</th><th class="n">Đơn giá</th></tr></thead><tbody>
+  ${R.map(([c,r])=>`<tr><td class="code">${esc(c)}</td><td>${esc(r.n)}</td><td>${esc(r.u)}</td><td class="n">${ed?`<input data-g="${esc(c)}" type="number" step="any" value="${Math.round(val(c))}" style="width:120px;text-align:right">`:fm(val(c))}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="mut">${used.size?'Danh sách chỉ hiện tài nguyên dùng trong các hạng mục của báo giá. Thêm hạng mục trước để thấy đủ.':'Báo giá chưa có hạng mục nên hiện toàn bộ tài nguyên.'}</p>
+  <div class="row" style="margin-top:10px">${ed?'<button class="btn p" id="gsave">Áp dụng cho báo giá này</button>':''}<button class="btn" data-x>Đóng</button></div>`);
+  if(!ed)return;
+  const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};
+  on('#gauto','click',()=>{const kv=+$('#gkv').value;document.querySelectorAll('[data-g]').forEach(i=>i.value=Math.round(rp(i.dataset.g,kv)));cur.kv=kv;cur.giaNguon='bảng giá chung khu vực '+(kv+1);$('#gmsg').textContent='Đã lấy giá từ bảng giá chung khu vực '+(kv+1)+'. Bấm Áp dụng để lưu.'});
+  on('#gclr','click',async()=>{delete cur.gia;delete cur.giaNguon;reprice();logq('Bỏ đơn giá riêng');await persist();closeDlg();render()});
+  on('#gfile','change',async e=>{const fs=[...e.target.files];if(!fs.length)return;$('#gmsg').textContent='Đang đọc '+fs.length+' file…';
+    const m={...(cur._import||{})},bao=[];
+    for(const f of fs){try{const r=await docFileGia(f);Object.assign(m,r);bao.push(`${f.name}: ${Object.keys(r).length} giá`)}catch(err){bao.push(`${f.name}: ${err.message}`)}}
+    let n=0;document.querySelectorAll('[data-g]').forEach(i=>{if(m[i.dataset.g]!=null){i.value=Math.round(m[i.dataset.g]);n++}});
+    cur._import=m;cur.giaNguon='file giá tỉnh: '+fs.map(f=>f.name).join(', ');
+    $('#gmsg').textContent=`${bao.join(' · ')}. Khớp ${n} tài nguyên trong danh sách. Có thể chọn thêm file (vật liệu, nhân công, máy riêng). Bấm Áp dụng để lưu.`;e.target.value=''});
+  on('#gsave','click',async()=>{const g={...(cur._import||{})};document.querySelectorAll('[data-g]').forEach(i=>{if(i.value!=='')g[i.dataset.g]=+i.value});delete cur._import;
+    cur.gia=g;cur.giaNguon=cur.giaNguon||'nhập thủ công';reprice();logq('Cập nhật đơn giá riêng',cur.giaNguon);await persist();closeDlg();render()});
+}
+const normTen=t=>String(t??'').toLowerCase().normalize('NFC').replace(/(\d),0(?=\/)/g,'$1').replace(/\s+/g,' ').trim();
+function soVN(t){if(typeof t==='number')return t;t=String(t).trim();if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t))return +t.replace(/\./g,'').replace(',','.');
+  if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t))return +t.replace(/,/g,'');if(/^\d+([.,]\d+)?$/.test(t))return +t.replace(',','.');return NaN}
+// mỗi dòng là mảng ô (Excel) hoặc mảng chữ (PDF); tìm mã hoặc tên tài nguyên, lấy số cuối cùng của dòng làm đơn giá
+function khopDong(rows){
+  const tm=new Map();for(const [c,r] of Object.entries(D.res))tm.set(normTen(r.n),c);for(const n of D.norms)for(const k of n.k)if(!tm.has(normTen(k.n)))tm.set(normTen(k.n),k.r);
+  const ten=[...tm].filter(([t])=>t.length>3).sort((a,b)=>b[0].length-a[0].length);
+  const out={};
+  for(const r of rows){const nums=r.map(soVN).filter(v=>v>0&&isFinite(v));if(!nums.length)continue;
+    let code=null;for(const v of r){if(typeof v==='string'&&D.res[v.trim()]){code=v.trim();break}}
+    if(!code){const line=normTen(r.filter(v=>typeof v==='string').join(' '));const hit=ten.find(([t])=>line.includes(t));if(hit)code=hit[1]}
+    if(code)out[code]=nums[nums.length-1]}
+  return out;
+}
+async function docFileGia(f){
+  let rows=[];
+  if(/\.pdf$/i.test(f.name)){
+    if(!window.pdfjsLib){await loadScript('lib/pdf.min.js');await loadScript('lib/pdf.worker.min.js')}
+    const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    for(let p=1;p<=pdf.numPages;p++){const tc=await (await pdf.getPage(p)).getTextContent();const lines={};
+      for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]/3);(lines[y]=lines[y]||[]).push([it.transform[4],it.str.trim()])}
+      for(const y of Object.keys(lines).sort((a,b)=>b-a))rows.push(lines[y].sort((a,b)=>a[0]-b[0]).map(x=>x[1]).flatMap(t=>t.split(/\s{2,}/)))}
+    if(!rows.length)throw new Error('PDF là bản scan, không có lớp chữ; cần bản PDF có chữ hoặc file Excel');
+  }else{
+    if(!window.XLSX)await loadScript('lib/xlsx.full.min.js');
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    for(const sn of wb.SheetNames)rows.push(...XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true}).filter(r=>r&&r.length))}
+  const out=khopDong(rows);
+  if(!Object.keys(out).length)throw new Error('không tìm thấy dòng giá nào khớp với tài nguyên');
+  return out;
+}
+function readKeep(){cur.kv=+($('#kv')?.value||cur.kv);cur.move=+($('#mv')?.value||cur.move)}
+function useTpl(id){const t=tpls.find(t=>t.id===id);if(!t)return;closeDlg();newQuote([],t.mau);cur.khu=[...(t.khu||[])];cur.tieuDe=t.tieuDe||'';cur.kh={...(t.khInfo||{ten:t.kh,mst:'',dc:'',dt:'',lh:''})};cur.move=t.move;
+  for(const l of t.lines){const n=l.c&&byCode(l.c);if(n)cur.lines.push({c:n.c,n:n.n,u:n.u,sl:l.sl,hs:l.hs,ghi:l.ghi||'',ts:l.ts||'',slk:[...(l.slk||[])],dg:0});else if(!l.c)cur.lines.push({c:'',n:'',u:l.u||'',sl:l.sl,hs:l.hs||1,dg0:l.dg0||0,ghi:l.ghi||'',ts:l.ts||'',slk:[...(l.slk||[])],dg:0})}fixSl();reprice();logq('Tạo từ mẫu',t.ten);setView('bg')}
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){q='';if(cur&&editable())readForm();setView(b.dataset.v)}});
+$('#role').addEventListener('change',e=>{role=e.target.value;if(cur&&editable())readForm();render()});
+
+loadLocal();
+fetch('data.json').then(r=>r.json()).then(j=>{D=j;sel='EA.21110';render()}).catch(()=>{$('#main').innerHTML='<p>Không tải được dữ liệu định mức.</p>'});
+(async()=>{
+  try{dl=await claude.use('downloads')}catch(e){}
+  try{const d=await claude.use('db');if(!d)return;db=d;
+        db.collection('quotes').onSnapshot(s=>{const keep=cur&&editable()?cur.id:null;quotes=s.docs.map(d=>structuredClone(d.data()));if(keep){const f=quotes.findIndex(x=>x.id===keep);if(f>=0)quotes[f]=cur;else quotes.push(cur)}else if(cur){cur=quotes.find(x=>x.id===cur.id)||cur}render()});
+    db.collection('custs').onSnapshot(s=>{custs=s.docs.map(d=>structuredClone(d.data()));if(view==='kh')render()});
+    db.collection('tpls').onSnapshot(s=>{tpls=s.docs.map(d=>structuredClone(d.data()));if(view==='kh')render()});
+    db.doc('settings/params').onSnapshot(s=>{const v=s.exists&&s.data();if(v){P=Object.assign(P,structuredClone(v));if(!cur||!editable())render()}});
+  }catch(e){console.warn(e)}
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

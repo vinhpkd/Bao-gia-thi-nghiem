@@ -1,0 +1,6 @@
+// Lưu sẵn để mở được khi không có mạng; đổi PHIEN_BAN khi cập nhật
+const PHIEN_BAN='bg-202612070944';
+const TEP=["./", "data.json", "fonts/be-vietnam-pro-latin-400-normal.woff2", "fonts/be-vietnam-pro-latin-500-normal.woff2", "fonts/be-vietnam-pro-latin-600-normal.woff2", "fonts/be-vietnam-pro-latin-700-normal.woff2", "fonts/be-vietnam-pro-vietnamese-400-normal.woff2", "fonts/be-vietnam-pro-vietnamese-500-normal.woff2", "fonts/be-vietnam-pro-vietnamese-600-normal.woff2", "fonts/be-vietnam-pro-vietnamese-700-normal.woff2", "fonts/fonts.css", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "lib/html2pdf.bundle.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/xlsx.full.min.js", "logo.png", "manifest.webmanifest"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(PHIEN_BAN).then(c=>c.addAll(TEP)));self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==PHIEN_BAN).map(x=>caches.delete(x)))));self.clients.claim()});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(PHIEN_BAN).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
