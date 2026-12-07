@@ -140,18 +140,33 @@ export async function layGiaTuBangGia(f: FormData) {
   redirect(`/bao-gia/${id}/don-gia?ok=1`);
 }
 
-/** Nhập file Excel/CSV đơn giá của tỉnh: tự khớp theo mã, không có mã thì theo tên tài nguyên */
+/** Nhập file giá tỉnh: một hoặc nhiều file (PDF có chữ, Excel, CSV), ví dụ riêng vật liệu, nhân công, máy */
 export async function nhapFileGia(f: FormData) {
   const sb = await supabaseServer();
   const id = s(f, 'id');
-  const file = f.get('file') as File | null;
-  if (!file || !file.size) redirect(`/bao-gia/${id}/don-gia?loi=Chưa chọn file`);
-  const { data: tn } = await sb.from('tai_nguyen').select('ma, ten');
-  const gia = await docFileGia(Buffer.from(await file!.arrayBuffer()), file!.name, tn ?? []);
+  const files = (f.getAll('file') as File[]).filter((x) => x && x.size);
+  if (!files.length) redirect(`/bao-gia/${id}/don-gia?loi=${encodeURIComponent('Chưa chọn file')}`);
+  // tên để khớp: tên tài nguyên và tên hiển thị trong định mức (vd "Điện năng" ~ "Năng lượng điện")
+  const [{ data: tn }, { data: hp }] = await Promise.all([
+    sb.from('tai_nguyen').select('ma, ten'),
+    sb.from('dinh_muc_hao_phi').select('tai_nguyen_ma, ten_hien_thi'),
+  ]);
+  const ten = [...(tn ?? []), ...(hp ?? []).map((h) => ({ ma: h.tai_nguyen_ma, ten: h.ten_hien_thi ?? '' }))];
+  const gia: Record<string, number> = {};
+  const baoCao: string[] = [];
+  for (const file of files) {
+    try {
+      const r = await docFileGia(Buffer.from(await file.arrayBuffer()), file.name, ten);
+      Object.assign(gia, r);
+      baoCao.push(`${file.name}: ${Object.keys(r).length} giá`);
+    } catch (e) {
+      baoCao.push(`${file.name}: ${(e as Error).message}`);
+    }
+  }
   const n = Object.keys(gia).length;
-  if (!n) redirect(`/bao-gia/${id}/don-gia?loi=${encodeURIComponent('Không tìm thấy dòng nào có mã hoặc tên tài nguyên khớp')}`);
-  await ghiGiaRieng(id, gia, `file ${file!.name}`, false);
-  redirect(`/bao-gia/${id}/don-gia?ok=${n}`);
+  if (!n) redirect(`/bao-gia/${id}/don-gia?loi=${encodeURIComponent('Không tìm thấy giá nào khớp. ' + baoCao.join(' · '))}`);
+  await ghiGiaRieng(id, gia, `file giá tỉnh: ${files.map((x) => x.name).join(', ')}`, false);
+  redirect(`/bao-gia/${id}/don-gia?ok=${n}&bc=${encodeURIComponent(baoCao.join(' · '))}`);
 }
 
 export async function boGiaRieng(f: FormData) {

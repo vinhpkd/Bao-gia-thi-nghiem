@@ -5,7 +5,7 @@ import { giaApDung } from '@/lib/gia-bao-gia';
 import { fm } from '@/lib/format';
 import { luuGiaThuCong, layGiaTuBangGia, nhapFileGia, boGiaRieng } from '../../actions';
 
-type SP = { moi?: string; ok?: string; loi?: string; tat_ca?: string };
+type SP = { moi?: string; ok?: string; loi?: string; tat_ca?: string; bc?: string };
 
 export default async function DonGiaRieng({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -39,7 +39,7 @@ export default async function DonGiaRieng({ params, searchParams }: { params: Pr
           </div>
           <Link className="btn p" href={`/bao-gia/${id}`}>{sp.moi ? 'Bỏ qua, vào báo giá →' : '← Về báo giá'}</Link>
         </div>
-        {sp.ok && <p className="tag s-da_duyet">Đã cập nhật đơn giá riêng{Number(sp.ok) > 1 ? ` (${sp.ok} tài nguyên từ file)` : ''}; các hạng mục đã được tính lại.</p>}
+        {sp.ok && <p className="tag s-da_duyet">Đã cập nhật đơn giá riêng{Number(sp.ok) > 1 ? ` (${sp.ok} tài nguyên từ file)` : ''}; các hạng mục đã được tính lại.{sp.bc ? ` ${sp.bc}` : ''}</p>}
         {sp.loi && <p className="err">{sp.loi}</p>}
       </section>
 
@@ -48,11 +48,11 @@ export default async function DonGiaRieng({ params, searchParams }: { params: Pr
           <h2>Cách nhập đơn giá</h2>
           <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
             <form action={nhapFileGia} className="card" style={{ margin: 0 }}>
-              <h3>1. Nhập file đơn giá của tỉnh</h3>
-              <p className="mut">File Excel hoặc CSV có cột mã tài nguyên (KS4, VL221, M203.0025…) hoặc tên tài nguyên, và cột đơn giá. Phần mềm tự khớp.</p>
+              <h3>1. Nhập file giá tỉnh</h3>
+              <p className="mut">Chọn một hoặc nhiều file PDF, Excel, CSV (có thể tách riêng vật liệu, nhân công, máy).</p>
               <input type="hidden" name="id" value={id} />
-              <input type="file" name="file" accept=".xlsx,.csv" required />
-              <button className="btn p" style={{ marginTop: 8 }}>Nhập file</button>
+              <input type="file" name="file" accept=".pdf,.xlsx,.csv" multiple required />
+              <button className="btn p" style={{ marginTop: 8 }}>Nhập file giá tỉnh</button>
             </form>
             <form action={layGiaTuBangGia} className="card" style={{ margin: 0 }}>
               <h3>2. Tự cập nhật từ bảng giá có sẵn</h3>
