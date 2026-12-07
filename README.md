@@ -5,6 +5,7 @@
 - **Tra cứu định mức thí nghiệm** theo TT 05/2023/TT-BCT, với 513 mã từ EA đến EI.
 - **Đơn giá theo phiên bản**: mỗi bảng giá gắn với một khu vực, một đơn vị và một thời gian hiệu lực. Đơn giá công tác được tính tự động.
 - **Báo giá** cho khách hàng:
+  - Chọn 1 trong 2 mẫu khi tạo: **Mẫu báo giá 1** (báo giá dịch vụ thí nghiệm tiếng Việt) hoặc **Mẫu báo giá 2** (bảng thống kê song ngữ Việt – Trung theo từng xưởng/khu: tần suất kiểm tra, số lượng từng xưởng, tổng số lượng, đơn giá/thiết bị, tổng giá; in khổ ngang). Có thể thêm dòng giá cố định (đơn giá nhập tay).
   - Mỗi báo giá có **đơn giá riêng**. Ngay sau khi tạo báo giá, màn hình đơn giá riêng mở ra để nhập file đơn giá vật liệu, nhân công, máy của tỉnh (một hoặc nhiều file PDF, Excel, CSV, có thể tách riêng vật liệu, nhân công, máy; tự khớp theo mã hoặc tên), sao chép tự động từ một bảng giá có sẵn, hoặc nhập thủ công.
   - Ngày lập báo giá sửa được. Admin được xóa báo giá.
   - Duyệt 1 cấp và lưu lịch sử thao tác.
@@ -33,6 +34,7 @@ Công thức này nằm ở hai chỗ:
 1. Tạo project tại [supabase.com](https://supabase.com).
 2. Mở **SQL Editor** và chạy lần lượt:
    - `supabase/migrations/0001_init.sql`: tạo bảng, hàm và quyền.
+   - `supabase/migrations/0002_mau_bao_gia_2.sql`: thêm mẫu báo giá 2.
    - `supabase/seed.sql`: nạp 513 mã định mức và hao phí.
 3. Nạp giá tài nguyên. Repo không chứa giá nội bộ. Có hai cách:
    - Tạo bảng giá và nhập giá trong trang **Đơn giá**.

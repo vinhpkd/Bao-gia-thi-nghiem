@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { donGiaChoBaoGia } from '@/lib/gia-bao-gia';
 import { docFileGia } from '@/lib/doc-file-gia';
+import { tachKhu, doiKhu, tong } from '@/lib/mau2';
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -15,7 +16,7 @@ export async function taoBaoGia(f: FormData) {
   const { data: bg } = await sb.from('bang_gia').select('ty_le_vat').eq('id', s(f, 'bang_gia_id')).single();
   const { data, error } = await sb
     .from('bao_gia')
-    .insert({ so, cong_ty_kh_id: s(f, 'cong_ty_kh_id'), bang_gia_id: s(f, 'bang_gia_id'), tieu_de: s(f, 'tieu_de') || null, ty_le_vat: bg?.ty_le_vat ?? 8 })
+    .insert({ so, cong_ty_kh_id: s(f, 'cong_ty_kh_id'), bang_gia_id: s(f, 'bang_gia_id'), tieu_de: s(f, 'tieu_de') || null, ty_le_vat: bg?.ty_le_vat ?? 8, mau: s(f, 'mau') === '2' ? 2 : 1 })
     .select('id')
     .single();
   if (error) throw new Error(error.message);
@@ -23,23 +24,57 @@ export async function taoBaoGia(f: FormData) {
   const mau = s(f, 'mau_id');
   if (mau) {
     const { data: m } = await sb.from('mau_bao_gia').select('dong').eq('id', mau).single();
-    for (const d of (m?.dong ?? []) as { dinh_muc_ma: string; so_luong?: number; he_so?: number }[])
-      await themDongMa(data.id, d.dinh_muc_ma, d.so_luong ?? 1, d.he_so ?? 1);
+    for (const d of (m?.dong ?? []) as MauDong[]) {
+      if (d.dinh_muc_ma) await themDongMa(data.id, d.dinh_muc_ma, d.so_luong ?? 1, d.he_so ?? 1, d.tan_suat);
+      else await themDongCoDinhRow(data.id, d.dien_giai ?? '', d.dvt ?? null, d.don_gia ?? 0, d.so_luong ?? 1, d.tan_suat);
+    }
   }
   redirect(`/bao-gia/${data.id}/don-gia?moi=1`);
 }
 
-async function themDongMa(id: string, ma: string, soLuong = 1, heSo = 1) {
+type MauDong = { dinh_muc_ma: string | null; dien_giai?: string; dvt?: string | null; don_gia?: number; so_luong?: number; he_so?: number; tan_suat?: string | null };
+
+async function sttMoi(id: string) {
   const sb = await supabaseServer();
-  const [{ data: dm }, gia, { data: dong }] = await Promise.all([
+  const { data } = await sb.from('bao_gia_dong').select('stt').eq('bao_gia_id', id).order('stt', { ascending: false }).limit(1);
+  return (data?.[0]?.stt ?? 0) + 1;
+}
+
+async function soKhu(id: string) {
+  const sb = await supabaseServer();
+  const { data } = await sb.from('bao_gia').select('mau, cac_khu').eq('id', id).single();
+  return data?.mau === 2 ? ((data.cac_khu ?? []) as string[]).length : 0;
+}
+
+async function themDongCoDinhRow(id: string, dienGiai: string, dvt: string | null, donGia: number, soLuong = 1, tanSuat?: string | null) {
+  const sb = await supabaseServer();
+  const n = await soKhu(id);
+  const { error } = await sb.from('bao_gia_dong').insert({
+    bao_gia_id: id, stt: await sttMoi(id), dinh_muc_ma: null, dien_giai: dienGiai || 'Hạng mục giá cố định', dvt,
+    so_luong: n ? 0 : soLuong, he_so: 1, don_gia: donGia, tan_suat: tanSuat ?? null, sl_khu: Array(n).fill(0),
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Dòng giá cố định: không theo định mức, đơn giá nhập tay (ví dụ nhân công vệ sinh tủ điện, kiểm định trọn gói). */
+export async function themDongCoDinh(f: FormData) {
+  const id = s(f, 'id');
+  await themDongCoDinhRow(id, s(f, 'dien_giai'), s(f, 'dvt') || null, Number(s(f, 'don_gia')) || 0);
+  revalidatePath(`/bao-gia/${id}`);
+}
+
+async function themDongMa(id: string, ma: string, soLuong = 1, heSo = 1, tanSuat?: string | null) {
+  const sb = await supabaseServer();
+  const [{ data: dm }, gia, stt, n] = await Promise.all([
     sb.from('dinh_muc').select('ma, ten, dvt').eq('ma', ma).single(),
     donGiaChoBaoGia(sb, id, [ma]),
-    sb.from('bao_gia_dong').select('stt').eq('bao_gia_id', id).order('stt', { ascending: false }).limit(1),
+    sttMoi(id),
+    soKhu(id),
   ]);
   if (!dm) throw new Error(`Không có mã định mức ${ma}`);
   const { error } = await sb.from('bao_gia_dong').insert({
-    bao_gia_id: id, stt: (dong?.[0]?.stt ?? 0) + 1, dinh_muc_ma: dm.ma, dien_giai: dm.ten, dvt: dm.dvt,
-    so_luong: soLuong, he_so: heSo, don_gia: gia[ma] ?? 0,
+    bao_gia_id: id, stt, dinh_muc_ma: dm.ma, dien_giai: dm.ten, dvt: dm.dvt,
+    so_luong: n ? 0 : soLuong, he_so: heSo, don_gia: gia[ma] ?? 0, tan_suat: tanSuat ?? null, sl_khu: Array(n).fill(0),
   });
   if (error) throw new Error(error.message);
 }
@@ -53,9 +88,13 @@ export async function themDong(f: FormData) {
 export async function suaDong(f: FormData) {
   const sb = await supabaseServer();
   const id = s(f, 'id');
-  await sb.from('bao_gia_dong').update({
-    so_luong: Number(s(f, 'so_luong')) || 0, he_so: Number(s(f, 'he_so')) || 1, dien_giai: s(f, 'dien_giai'),
-  }).eq('id', s(f, 'dong_id'));
+  const capNhat: Record<string, unknown> = { so_luong: Number(s(f, 'so_luong')) || 0, he_so: Number(s(f, 'he_so')) || 1, dien_giai: s(f, 'dien_giai') };
+  if (f.has('tan_suat')) capNhat.tan_suat = s(f, 'tan_suat') || null;
+  if (f.has('dvt')) capNhat.dvt = s(f, 'dvt') || null;
+  if (f.has('don_gia')) capNhat.don_gia = Number(s(f, 'don_gia')) || 0; // chỉ dòng giá cố định có ô này
+  const sl = f.getAll('sl_khu').map((v) => Number(v) || 0);
+  if (sl.length) { capNhat.sl_khu = sl; capNhat.so_luong = tong(sl); }
+  await sb.from('bao_gia_dong').update(capNhat).eq('id', s(f, 'dong_id'));
   revalidatePath(`/bao-gia/${id}`);
 }
 
@@ -71,9 +110,28 @@ export async function suaThongTin(f: FormData) {
   await sb.from('bao_gia').update({
     tieu_de: s(f, 'tieu_de') || null, ngay_lap: s(f, 'ngay_lap') || undefined, cong_trinh: s(f, 'cong_trinh') || null, ghi_chu: s(f, 'ghi_chu') || null,
     chi_phi_di_lai: Number(s(f, 'chi_phi_di_lai')) || 0, hieu_luc_ngay: Number(s(f, 'hieu_luc_ngay')) || 30, updated_at: new Date().toISOString(),
+    mau: s(f, 'mau') === '2' ? 2 : 1,
   }).eq('id', id);
+  if (f.has('cac_khu')) await doiCacKhu(id, tachKhu(s(f, 'cac_khu')));
   await sb.from('bao_gia_lich_su').insert({ bao_gia_id: id, hanh_dong: 'sua' });
   revalidatePath(`/bao-gia/${id}`);
+}
+
+/** Đổi danh sách xưởng/khu của mẫu 2 và sắp lại số lượng từng dòng theo tên xưởng. */
+async function doiCacKhu(id: string, moi: string[]) {
+  const sb = await supabaseServer();
+  const [{ data: b }, { data: dong }] = await Promise.all([
+    sb.from('bao_gia').select('cac_khu').eq('id', id).single(),
+    sb.from('bao_gia_dong').select('id, so_luong, sl_khu').eq('bao_gia_id', id),
+  ]);
+  const cu = (b?.cac_khu ?? []) as string[];
+  if (cu.join('\u0001') === moi.join('\u0001')) return;
+  await sb.from('bao_gia').update({ cac_khu: moi }).eq('id', id);
+  for (const d of dong ?? []) {
+    const sl = moi.length ? doiKhu(cu, moi, (d.sl_khu ?? []) as number[]) : [];
+    // bỏ hết xưởng thì giữ tổng số lượng hiện có
+    await sb.from('bao_gia_dong').update({ sl_khu: sl, so_luong: moi.length ? tong(sl) : Number(d.so_luong) }).eq('id', d.id);
+  }
 }
 
 export async function chuyenTrangThai(f: FormData) {
@@ -89,7 +147,7 @@ export async function luuMau(f: FormData) {
   const id = s(f, 'id');
   const [{ data: b }, { data: dong }] = await Promise.all([
     sb.from('bao_gia').select('cong_ty_kh_id').eq('id', id).single(),
-    sb.from('bao_gia_dong').select('dinh_muc_ma, dien_giai, so_luong, he_so').eq('bao_gia_id', id).order('stt'),
+    sb.from('bao_gia_dong').select('dinh_muc_ma, dien_giai, dvt, don_gia, so_luong, he_so, tan_suat').eq('bao_gia_id', id).order('stt'),
   ]);
   await sb.from('mau_bao_gia').insert({ cong_ty_kh_id: b?.cong_ty_kh_id, ten: s(f, 'ten') || 'Mẫu báo giá', dong: dong ?? [] });
   revalidatePath(`/bao-gia/${id}`);
