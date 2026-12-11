@@ -70,6 +70,8 @@ tr.tot td{font-weight:700}
 .sh-head img{height:76px}
 .sheet.m2 table{font-size:11px}.sheet.m2 td,.sheet.m2 th{padding:4px 5px}.sheet.m2 th{white-space:pre-line;text-align:center}.sheet.m2 td.w{white-space:pre-line}
 .mau{display:block;width:100%;text-align:left;margin:8px 0;padding:12px}.mau b{display:block}
+.hdoc{font-family:'Times New Roman',Times,serif;font-size:14px;line-height:1.45}.hdoc p{margin:3px 0;text-align:justify}.hdoc h1{font-size:17px;text-align:center;margin:12px 0 4px}.hdoc h2{font-size:15px;text-align:center;margin:12px 0 4px}.hdoc h3{font-size:14.5px;margin:10px 0 2px}.hdoc .c{text-align:center}.hdoc .i p{font-style:italic}.hdoc .qh{text-align:center}.hdoc table{font-size:13px}.hdoc table.gt td,.hdoc table.ky td,.hdoc table.dau2 td{border:0}.hdoc table.gt{width:auto}.hdoc table.ky{margin-top:14px}.hdoc table.ky td,.hdoc table.dau2 td{text-align:center;width:50%;vertical-align:top}.hdoc .cho{height:70px}.hdoc .mut2{font-size:12px;font-style:italic;color:#444}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.fl{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut,#556)}.fl.w{grid-column:1/-1}.fl input,.fl textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px}.fl textarea{margin-bottom:8px;resize:vertical}
 .sh-title{text-align:center;font-size:19px;font-weight:700;margin:14px 0 2px;color:#0b4ea2}
 .log{font-size:13px;border-left:3px solid var(--line);padding-left:10px}
 .log div{margin:6px 0}
@@ -102,6 +104,7 @@ tr.tot td{font-weight:700}
   <nav id="tabs">
     <button data-v="dm" class="on">Tra cứu định mức</button>
     <button data-v="bg">Báo giá</button>
+    <button data-v="hd">Hợp đồng</button>
     <button data-v="kh">Khách hàng & mẫu</button>
     <button data-v="dg">Đơn giá</button>
   </nav>
@@ -126,10 +129,10 @@ let quotes=[], custs=[], tpls=[], cur=null, qFilter='all';
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('npsc_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('npsc_'+k,JSON.stringify(v))}catch(e){}}};
 async function save(col,obj){
   if(db){try{await db.collection(col).doc(obj.id).set(obj);return}catch(e){console.warn(e)}}
-  const arr=col==='quotes'?quotes:col==='custs'?custs:tpls; LS.set(col,arr);
+  const arr=col==='quotes'?quotes:col==='custs'?custs:col==='contracts'?hds:tpls; LS.set(col,arr);
 }
 async function saveP(){ if(db){try{await db.doc('settings/params').set(P);return}catch(e){}} LS.set('params',P) }
-function loadLocal(){quotes=LS.get('quotes',[]);custs=LS.get('custs',[]);tpls=LS.get('tpls',[]);P=Object.assign(P,LS.get('params',{}))}
+function loadLocal(){quotes=LS.get('quotes',[]);custs=LS.get('custs',[]);tpls=LS.get('tpls',[]);hds=LS.get('contracts',[]);P=Object.assign(P,LS.get('params',{}))}
 
 // ---------- pricing ----------
 function rp(code,kv){const o=P.over[code];if(o&&o[kv]!=null)return o[kv];return D.res[code]?.p[kv]||0}
@@ -155,8 +158,8 @@ function setView(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>
 function render(){
   const m=$('#main');
   if(!D){m.innerHTML='<p class="mut">Đang tải dữ liệu định mức…</p>';return}
-  m.innerHTML=(role==='kh'&&view!=='bg'?'<div class="banner">Khách hàng chỉ xem được báo giá của công ty mình. Các trang khác đang hiển thị để bạn tham khảo trong bản demo.</div>':'')+
-   ({dm:vDM,bg:vBG,kh:vKH,dg:vDG}[view])();
+  m.innerHTML=(role==='kh'&&!['bg','hd'].includes(view)?'<div class="banner">Khách hàng chỉ xem được báo giá của công ty mình. Các trang khác đang hiển thị để bạn tham khảo trong bản demo.</div>':'')+
+   ({dm:vDM,bg:vBG,hd:vHD,kh:vKH,dg:vDG}[view])();
   bind();
 }
 function vDM(){
@@ -206,6 +209,7 @@ function vQuote(){
   if(canEdit()&&x.st==='duyet')act.push('<button class="btn p" id="qmail">Gửi cho khách</button>');
   if(role==='kh'&&x.st==='gui')act.push('<button class="btn p" id="qacc">Chấp nhận</button>','<button class="btn r" id="qrej">Từ chối</button>');
   if(canEdit()&&!ed)act.push('<button class="btn" id="qcopy">Tạo bản sửa đổi</button>');
+  if(canEdit()&&['gui','kh'].includes(x.st))act.push('<button class="btn p" id="qhd">Lập hợp đồng</button>');
   if(role==='admin')act.push('<button class="btn r" id="qdel">Xóa báo giá</button>');
   return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="qclose">← Danh sách</button><div class="row">${act.join('')}</div></div>
   <div class="grid2"><section class="card">
@@ -313,56 +317,117 @@ async function persist(){await save('quotes',cur);
 function dialog(html){$('#dlgc').innerHTML=html;$('#dlg').classList.add('on')}
 function closeDlg(){$('#dlg').classList.remove('on')}
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.dataset.x!=null)closeDlg()});
+async function excelJS(){if(!window.ExcelJS)await loadScript('lib/exceljs.min.js');return window.ExcelJS}
+const XV={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
+const XF={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEF3FA'}};
+const XFONT='Times New Roman';
+// Kẻ khung cho mọi ô trong vùng đã gộp: ô phụ cần style riêng, nếu không Excel chỉ vẽ một phần đường viền
+function khungGop(ws,r1,c1,r2,c2){for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){if(r===r1&&c===c1)continue;ws.getCell(r,c).style={border:XV}}}
+async function themLogo(wb,ws,cao){try{const r=await fetch('logo.png');const buf=await r.arrayBuffer();const id=wb.addImage({buffer:buf,extension:'png'});ws.addImage(id,{tl:{col:0,row:0},ext:{width:Math.round(cao*1110/330),height:cao}})}catch(e){}}
+function xDong(ws,r,c1,c2,v,st={}){ws.mergeCells(r,c1,r,c2);const c=ws.getCell(r,c1);c.value=v;c.font={name:XFONT,size:12,...(st.font||{})};c.alignment={vertical:'middle',wrapText:true,...(st.al||{})};return c}
+async function luuXlsx(wb,ten){const buf=await wb.xlsx.writeBuffer();await give(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),ten)}
 async function exportXlsx(){
   if(m2(cur))return exportXlsx2();
-  const x=cur,t=tot(x);const rows=[['CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC'],['BÁO GIÁ DỊCH VỤ THÍ NGHIỆM'],['Số: '+x.so],[ngayVN(x)],['Khách hàng: '+x.kh.ten],['Địa chỉ: '+x.kh.dc],['MST: '+x.kh.mst],[],['TT','Danh mục','ĐV','SL','Đơn giá','Thành tiền'],['I','Chi phí thí nghiệm']];
-  x.lines.forEach((l,i)=>rows.push([i+1,l.ghi||l.n,l.u,l.sl,l.dg,Math.round(l.dg*l.sl)]));
-  rows.push(['II','Chi phí chuyển quân'],[1,'Chuyển chở thiết bị','T.bộ',1,x.move,x.move],['','Giá trị trước thuế','','','',t.tr],['','Thuế GTGT '+P.vat+'%','','','',t.v],['','Thành tiền','','','',t.sau],['','Bằng chữ: '+words(t.sau)]);
-  if(!window.XLSX)await loadScript('lib/xlsx.full.min.js');
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:5},{wch:60},{wch:9},{wch:7},{wch:14},{wch:16}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bao gia');
-  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});await give(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
+  const E=await excelJS(),x=cur,t=tot(x),wb=new E.Workbook();
+  const ws=wb.addWorksheet('Bao gia',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.5,right:.4,top:.6,bottom:.6,header:.3,footer:.3}}});
+  ws.columns=[{width:6},{width:48},{width:11},{width:8},{width:15},{width:17}];
+  await themLogo(wb,ws,58);
+  xDong(ws,1,3,6,'CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC',{font:{bold:true,size:13,color:{argb:'FF0B3A7A'}}});
+  xDong(ws,2,3,6,'Chi nhánh Tổng công ty Điện lực miền Bắc',{font:{size:11}});
+  xDong(ws,3,3,6,'Khu VP1 Bán đảo Linh Đàm, P. Hoàng Liệt, TP Hà Nội',{font:{size:11}});
+  [1,2,3].forEach(r=>ws.getRow(r).height=21);
+  xDong(ws,5,1,6,ngayVN(x),{font:{italic:true},al:{horizontal:'right'}});
+  xDong(ws,6,1,6,'BÁO GIÁ DỊCH VỤ THÍ NGHIỆM',{font:{bold:true,size:15,color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});ws.getRow(6).height=24;
+  xDong(ws,7,1,6,'Số: '+x.so,{al:{horizontal:'center'}});
+  let r=9;
+  const tt=(nhan,gt,b)=>{const c=xDong(ws,r,1,6,'');c.value={richText:[{text:nhan,font:{name:XFONT,size:12}},{text:gt||'…',font:{name:XFONT,size:12,bold:!!b}}]};r++};
+  tt('Khách hàng: ',x.kh.ten,true);tt('Địa chỉ: ',x.kh.dc);tt('Mã số thuế: ',(x.kh.mst||'…')+'     Điện thoại: '+(x.kh.dt||'…'));
+  xDong(ws,r,1,6,`Công ty Dịch vụ Điện lực miền Bắc trân trọng gửi Quý khách báo giá dịch vụ thí nghiệm như sau (áp dụng đơn giá khu vực ${x.kv+1}):`);ws.getRow(r).height=32;r+=1;
+  const h=ws.getRow(r);h.values=['TT','Danh mục','ĐVT','SL','Đơn giá (đ)','Thành tiền (đ)'];h.height=22;
+  const dau=r;r++;
+  const gop=[];const dongBang=(vals,o={})=>{const row=ws.getRow(r);row.values=vals;if(o.merge)gop.push([r,o.merge[0],r,o.merge[1],o.bold]);if(o.bold)row.font={name:XFONT,size:12,bold:true};if(o.fill)for(let c=1;c<=6;c++)row.getCell(c).fill=XF;return r++};
+  dongBang(['I','Chi phí thí nghiệm'],{bold:true,fill:1,merge:[2,6]});
+  const r1=r;
+  x.lines.forEach((l,i)=>{const k=dongBang([i+1,l.ghi||l.n,l.u,+l.sl,l.dg,null]);ws.getCell(k,6).value={formula:`ROUND(D${k}*E${k},0)`,result:Math.round(l.dg*l.sl)}});
+  dongBang(['II','Chi phí chuyển quân'],{bold:true,fill:1,merge:[2,6]});
+  const km=dongBang([1,'Chuyển chở thiết bị','T.bộ',1,+x.move||0,null]);ws.getCell(km,6).value={formula:`ROUND(D${km}*E${km},0)`,result:Math.round(x.move||0)};
+  const kt=dongBang(['Giá trị trước thuế',null,null,null,null,null],{bold:true,merge:[1,5]});ws.getCell(kt,6).value={formula:`SUM(F${r1}:F${km})`,result:t.tr};
+  const kv=dongBang([`Thuế GTGT ${P.vat}%`,null,null,null,null,null],{merge:[1,5]});ws.getCell(kv,6).value={formula:`ROUND(F${kt}*${P.vat/100},0)`,result:t.v};
+  const ks=dongBang(['Thành tiền',null,null,null,null,null],{bold:true,merge:[1,5]});ws.getCell(ks,6).value={formula:`F${kt}+F${kv}`,result:t.sau};
+  for(let i=dau;i<=ks;i++){const row=ws.getRow(i);for(let c=1;c<=6;c++){const cell=row.getCell(c);cell.border=XV;cell.font=cell.font?.bold?{name:XFONT,size:12,bold:true}:{name:XFONT,size:12};
+    cell.alignment={vertical:'middle',wrapText:c===2||c===3,horizontal:c===1||c===3?'center':c>=4?'right':'left'};if(c>=4)cell.numFmt='#,##0.###'}}
+  // gộp ô sau khi định dạng (định dạng ô phụ trong vùng gộp sẽ ghi đè ô chính)
+  for(const [a,b,c,d,bold] of gop){ws.mergeCells(a,b,c,d);const m=ws.getCell(a,b);m.style={border:XV,alignment:{horizontal:'left',vertical:'middle'},font:{name:XFONT,size:12,bold:!!bold}};khungGop(ws,a,b,c,d)}
+  for(let c=1;c<=6;c++){const cell=h.getCell(c);cell.font={name:XFONT,size:12,bold:true};cell.fill=XF;cell.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
+  r++;xDong(ws,r,1,6,'Bằng chữ: '+words(t.sau)+'.',{font:{italic:true}});ws.getRow(r).height=30;r+=2;
+  xDong(ws,r,1,2,'KHÁCH HÀNG',{font:{bold:true},al:{horizontal:'center'}});xDong(ws,r,4,6,'KT. GIÁM ĐỐC',{font:{bold:true},al:{horizontal:'center'}});
+  if(['duyet','gui','kh'].includes(x.st))xDong(ws,r+3,4,6,'Đã duyệt',{font:{color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});
+  ws.pageSetup.printArea=`A1:F${r+6}`;
+  await luuXlsx(wb,'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
 }
 async function exportXlsx2(){
-  const x=cur,t=tot(x),kh=x.khu||[],nc=7+kh.length,d=soNgay(x);
-  const pad=(a)=>{while(a.length<nc)a.push('');return a};
-  const rows=[pad(['TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC']),pad(['CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC']),pad(['Đ/c: Số 2 Khu VP1 - Bán đảo Linh Đàm - P. Hoàng Liệt - TP. Hà Nội']),pad([]),pad(['BÁO GIÁ / 报价']),pad(['Số: '+x.so]),pad([x.tieuDe||'']),pad(['Khách hàng / 客户: '+(x.kh.ten||'')]),
-    pad(['序號\nSTT','檢測設備名稱\nTên thiết bị kiểm tra','檢測頻率\nTần suất kiểm tra','數量合計\nTổng số lượng','度量单位\nĐơn vị tính',...(kh.length?['各廠區數量\nSố lượng các xưởng',...kh.slice(1).map(()=>'')]:[]),'單價/設備\nĐơn giá/thiết bị','總價格\nTổng giá']),
-    pad(['','','','','',...kh,'',''])];
-  const h0=rows.length;
-  x.lines.forEach((l,i)=>rows.push([i+1,l.ghi||l.n,l.ts||'',l.sl,l.u,...kh.map((k,j)=>(l.slk||[])[j]||0),l.dg,Math.round(l.dg*l.sl)]));
-  if(x.move)rows.push([x.lines.length+1,'Chi phí chuyển quân 調遣費','',1,'Trọn gói 全套',...kh.map(()=>''),x.move,x.move]);
-  rows.push(['TỔNG CỘNG 合計','','',x.lines.reduce((s,l)=>s+(+l.sl||0),0),'',...kh.map((k,j)=>x.lines.reduce((s,l)=>s+(+((l.slk||[])[j])||0),0)),'',t.tr]);
-  rows.push(pad(['','Thuế GTGT '+P.vat+'% 增值税']).map((v,i)=>i===nc-1?t.v:v));
-  rows.push(pad(['','Tổng giá sau thuế 含税总价']).map((v,i)=>i===nc-1?t.sau:v));
-  rows.push(pad(['','Bằng chữ: '+words(t.sau)]),pad([]));
-  const r0=rows.length;
-  rows.push(pad([]).map((v,i)=>i===nc-3?`Hà Nội, ngày ${String(d.getDate()).padStart(2,'0')} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`:v));
-  rows.push(pad([]).map((v,i)=>i===nc-3?'KT. GIÁM ĐỐC / 代署长':v),pad([]).map((v,i)=>i===nc-3?'PHÓ GIÁM ĐỐC / 副总监':v));
-  if(!window.XLSX)await loadScript('lib/xlsx.full.min.js');
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols']=[{wch:6},{wch:48},{wch:12},{wch:10},{wch:12},...kh.map(()=>({wch:10})),{wch:14},{wch:16}];
-  const M=(r1,c1,r2,c2)=>({s:{r:r1,c:c1},e:{r:r2,c:c2}});
-  ws['!merges']=[...[0,1,2,4,5,6,7].map(r=>M(r,0,r,nc-1)),...[0,1,2,3,4,nc-2,nc-1].map(c=>M(h0-2,c,h0-1,c)),...(kh.length>1?[M(h0-2,5,h0-2,4+kh.length)]:[]),M(h0+x.lines.length+(x.move?1:0),0,h0+x.lines.length+(x.move?1:0),2),...[0,1,2].map(k=>M(r0+k,nc-3,r0+k,nc-1))];
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bang TH Gia');
-  const out=XLSX.write(wb,{type:'array',bookType:'xlsx'});await give(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
+  const E=await excelJS(),x=cur,t=tot(x),kh=x.khu||[],n=7+kh.length,d=soNgay(x),wb=new E.Workbook();
+  const ws=wb.addWorksheet('Bang TH Gia',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}}});
+  ws.columns=[{width:6},{width:44},{width:13},{width:10},{width:13},...kh.map(()=>({width:10})),{width:15},{width:17}];
+  await themLogo(wb,ws,50);
+  xDong(ws,1,3,n,'TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC',{font:{size:11}});
+  xDong(ws,2,3,n,'CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC',{font:{bold:true,size:13,color:{argb:'FF0B3A7A'}}});
+  xDong(ws,3,3,n,'Đ/c: Số 2 Khu VP1 - Bán đảo Linh Đàm - P. Hoàng Liệt - TP. Hà Nội',{font:{size:11}});
+  [1,2,3].forEach(r=>ws.getRow(r).height=19);
+  xDong(ws,5,1,n,'BÁO GIÁ / 报价',{font:{bold:true,size:15,color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});ws.getRow(5).height=24;
+  xDong(ws,6,1,n,'Số: '+x.so,{al:{horizontal:'center'}});
+  let r=7;if(x.tieuDe){xDong(ws,r,1,n,x.tieuDe,{font:{bold:true},al:{horizontal:'center'}});ws.getRow(r).height=30;r++}
+  xDong(ws,r,1,n,'Khách hàng / 客户: '+(x.kh.ten||'…')+(x.kh.dc?' · '+x.kh.dc:''));r+=2;
+  const h1=r,h2=r+1;
+  const hd=['序號\nSTT','檢測設備名稱\nTên thiết bị kiểm tra','檢測頻率\nTần suất kiểm tra','數量合計\nTổng số lượng','度量单位\nĐơn vị tính'];
+  hd.forEach((v,i)=>ws.getCell(h1,i+1).value=v);
+  if(kh.length){ws.getCell(h1,6).value='各廠區數量\nSố lượng các xưởng';kh.forEach((k,j)=>ws.getCell(h2,6+j).value=k);if(kh.length>1)ws.mergeCells(h1,6,h1,5+kh.length)}
+  ws.getCell(h1,n-1).value='單價/設備\nĐơn giá/thiết bị';ws.getCell(h1,n).value='總價格\nTổng giá';
+  for(const c of [1,2,3,4,5,n-1,n])ws.mergeCells(h1,c,h2,c);
+  ws.getRow(h1).height=36;ws.getRow(h2).height=kh.length?30:6;
+  const L=c=>ws.getColumn(c).letter;r=h2+1;const c1=r;
+  const them=(stt,ten,ts,dvt,sl,tong,gia)=>{const row=ws.getRow(r);row.values=[stt,ten,ts,null,dvt,...sl,gia,null];
+    row.getCell(4).value=kh.length?{formula:`SUM(${L(6)}${r}:${L(5+kh.length)}${r})`,result:tong}:tong;
+    row.getCell(n).value={formula:`ROUND(${L(n-1)}${r}*D${r},0)`,result:Math.round(gia*tong)};r++};
+  x.lines.forEach((l,i)=>them(i+1,l.ghi||l.n,l.ts||'',l.u,kh.map((k,j)=>+((l.slk||[])[j])||0),+l.sl||0,l.dg));
+  if(x.move)them(x.lines.length+1,'Chi phí chuyển quân 調遣費','','Trọn gói 全套',kh.map(()=>null),1,+x.move);
+  const c2=r-1;
+  const tc=ws.getRow(r);tc.getCell(1).value='TỔNG CỘNG 合計';tc.getCell(4).value={formula:`SUM(D${c1}:D${c2})`};
+  kh.forEach((k,j)=>tc.getCell(6+j).value={formula:`SUM(${L(6+j)}${c1}:${L(6+j)}${c2})`});tc.getCell(n).value={formula:`SUM(${L(n)}${c1}:${L(n)}${c2})`,result:t.tr};const rt=r++;
+  ws.getCell(r,1).value=`Thuế GTGT ${P.vat}% 增值税`;ws.getCell(r,n).value={formula:`ROUND(${L(n)}${rt}*${P.vat/100},0)`,result:t.v};const rv=r++;
+  ws.getCell(r,1).value='Tổng giá sau thuế 含税总价';ws.getCell(r,n).value={formula:`${L(n)}${rt}+${L(n)}${rv}`,result:t.sau};const rs=r;
+  for(let i=h1;i<=rs;i++){const row=ws.getRow(i);for(let c=1;c<=n;c++){const cell=row.getCell(c);cell.border=XV;const hdr=i<=h2,b=hdr||i===rt||i===rs;
+    cell.font={name:XFONT,size:11,bold:b};if(hdr)cell.fill=XF;
+    cell.alignment=hdr?{horizontal:'center',vertical:'middle',wrapText:true}:{vertical:'middle',wrapText:c===2||c===5||c===3,horizontal:c===1?'center':(c===4||c>=6)?'right':'left'};
+    if(!hdr&&(c===4||c>=6))cell.numFmt='#,##0.###'}}
+  for(const c of [1,2,3,4,5,n-1,n])khungGop(ws,h1,c,h2,c);if(kh.length>1)khungGop(ws,h1,6,h1,5+kh.length);
+  for(const [k,e] of [[rt,3],[rv,n-1],[rs,n-1]]){ws.mergeCells(k,1,k,e);const m=ws.getCell(k,1);m.style={border:XV,alignment:{horizontal:'left',vertical:'middle'},font:{name:XFONT,size:11,bold:k!==rv}};khungGop(ws,k,1,k,e)}
+  r=rs+1;xDong(ws,r,1,n,'Bằng chữ: '+words(t.sau)+'.',{font:{italic:true}});r+=2;
+  const s0=Math.max(1,n-3);
+  xDong(ws,r,s0,n,`Hà Nội, ngày ${String(d.getDate()).padStart(2,'0')} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`,{font:{italic:true},al:{horizontal:'center'}});
+  xDong(ws,r+1,s0,n,'KT. GIÁM ĐỐC / 代署长',{font:{bold:true},al:{horizontal:'center'}});
+  xDong(ws,r+2,s0,n,'PHÓ GIÁM ĐỐC / 副总监',{font:{bold:true},al:{horizontal:'center'}});
+  ws.pageSetup.printArea=`A1:${L(n)}${r+7}`;
+  await luuXlsx(wb,'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
 }
-async function exportPdf(){
+async function exportPdf(){await pdfTu($('#sheet'),m2(cur),'BaoGia_'+cur.so.replace(/\//g,'-')+'.pdf')}
+async function pdfTu(src,ngang,ten){
   if(!window.html2pdf)await loadScript('lib/html2pdf.bundle.min.js');
-  // Dựng bản sao tờ báo giá ở đầu trang, bề rộng cố định, để PDF không bị trắng khi trang đang cuộn hoặc màn hình hẹp
-  const ngang=m2(cur),w=ngang?1060:730,vo=document.createElement('div'),box=document.createElement('div');
-  box.className=$('#sheet').className;box.innerHTML=$('#sheet').innerHTML;
+  // Dựng bản sao ở đầu trang, bề rộng cố định, để PDF không bị trắng khi trang đang cuộn hoặc màn hình hẹp
+  const w=ngang?1060:730,vo=document.createElement('div'),box=document.createElement('div');
+  box.className=src.className;box.innerHTML=src.innerHTML;
   box.style.cssText=`width:${w}px;box-sizing:border-box;padding:12px 14px;background:#fff;border:0`;
   box.querySelectorAll('.scroll').forEach(e=>e.style.overflow='visible');
-  vo.style.cssText='position:fixed;left:-20000px;top:0';vo.append(box);
+  vo.style.cssText=`position:fixed;left:0;top:0;width:${w}px;z-index:-5`;vo.append(box);
   const sy=window.scrollY;window.scrollTo(0,0);document.body.append(vo);
-  let blob;try{blob=await html2pdf().set({margin:8,filename:'x.pdf',image:{type:'jpeg',quality:.95},pagebreak:{mode:['css','legacy']},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:w},jsPDF:{unit:'mm',format:'a4',orientation:ngang?'landscape':'portrait'}}).from(box).outputPdf('blob')}finally{vo.remove();window.scrollTo(0,sy)}
-  await give(blob,'BaoGia_'+cur.so.replace(/\//g,'-')+'.pdf');
+  let blob;try{blob=await html2pdf().set({margin:8,filename:'x.pdf',image:{type:'jpeg',quality:.95},pagebreak:{mode:['css','legacy'],avoid:['tr','p','h3','.ky','.sh-head']},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,windowWidth:w},jsPDF:{unit:'mm',format:'a4',orientation:ngang?'landscape':'portrait'}}).from(box).outputPdf('blob')}finally{vo.remove();window.scrollTo(0,sy)}
+  await give(blob,ten);
 }
 async function give(blob,name){
   if(window.AndroidApp){const b64=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.readAsDataURL(blob)});
-    const ok=AndroidApp.share(b64,name,blob.type||'application/octet-stream');if(cur){logq('Xuất file',name);await persist();render()}if(!ok)dialog(`<h2>Chưa lưu được file</h2><button class="btn" data-x>Đóng</button>`);return}
-  if(dl){try{await dl.save({filename:name,data:blob});logq('Xuất file',name);await persist();render();return}catch(e){dialog(`<h2>Chưa tải được file</h2><p>${esc(e.message||'Trình xem đã từ chối lưu file.')}</p><button class="btn" data-x>Đóng</button>`);return}}
-  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);if(cur){logq('Xuất file',name);await persist();render()}return}
+    const ok=AndroidApp.share(b64,name,blob.type||'application/octet-stream');if(cur){logq('Xuất file',name);await persist()}render();if(!ok)dialog(`<h2>Chưa lưu được file</h2><button class="btn" data-x>Đóng</button>`);return}
+  if(dl){try{await dl.save({filename:name,data:blob});if(cur){logq('Xuất file',name);await persist()}render();return}catch(e){dialog(`<h2>Chưa tải được file</h2><p>${esc(e.message||'Trình xem đã từ chối lưu file.')}</p><button class="btn" data-x>Đóng</button>`);return}}
+  if(!dl){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);if(cur){logq('Xuất file',name);await persist()}render();return}
   dialog(`<h2>Trình xem này chưa cho phép tải file</h2><p>Trong ứng dụng chính thức, nút này tải file ${esc(name)} về máy.</p><button class="btn" data-x>Đóng</button>`);
 }
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện'));document.head.append(s)})}
@@ -406,6 +471,7 @@ function bind(){
   on('#xxls','click',()=>{readForm();exportXlsx().catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
   on('#xpdf','click',()=>{readForm();exportPdf().catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
   document.querySelectorAll('[data-p]').forEach(i=>i.onchange=async()=>{P[i.dataset.p]=+i.value;await saveP();render()});
+  bindHD();
   document.querySelectorAll('[data-rc]').forEach(i=>i.onchange=async()=>{const c=i.dataset.rc;P.over[c]=P.over[c]||[null,null,null];P.over[c][+i.dataset.kv]=+i.value;await saveP()});
 }
 // ---------- đơn giá riêng cho từng báo giá ----------
@@ -477,7 +543,212 @@ function readKeep(){cur.kv=+($('#kv')?.value||cur.kv);cur.move=+($('#mv')?.value
 function useTpl(id){const t=tpls.find(t=>t.id===id);if(!t)return;closeDlg();newQuote([],t.mau);cur.khu=[...(t.khu||[])];cur.tieuDe=t.tieuDe||'';cur.kh={...(t.khInfo||{ten:t.kh,mst:'',dc:'',dt:'',lh:''})};cur.move=t.move;
   for(const l of t.lines){const n=l.c&&byCode(l.c);if(n)cur.lines.push({c:n.c,n:n.n,u:n.u,sl:l.sl,hs:l.hs,ghi:l.ghi||'',ts:l.ts||'',slk:[...(l.slk||[])],dg:0});else if(!l.c)cur.lines.push({c:'',n:'',u:l.u||'',sl:l.sl,hs:l.hs||1,dg0:l.dg0||0,ghi:l.ghi||'',ts:l.ts||'',slk:[...(l.slk||[])],dg:0})}fixSl();reprice();logq('Tạo từ mẫu',t.ten);setView('bg')}
 
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){q='';if(cur&&editable())readForm();setView(b.dataset.v)}});
+// ---------- hợp đồng (ngoài ngành) ----------
+const HST={nhap:['Đang soạn','s-nhap'],ky:['Đã ký','s-duyet'],nt:['Đã nghiệm thu','s-gui'],tl:['Đã thanh lý','s-kh']};
+const LOAI_HD={ngoai:'Hợp đồng ngoài ngành'};
+const BEN_B_TEN='Công ty Dịch vụ Điện lực miền Bắc - Chi nhánh Tổng công ty Điện lực miền Bắc';
+const BEN_B_DC='Số 2, khu VP1, BĐ Linh Đàm, phường Hoàng Liệt, thành phố Hà Nội, Việt Nam';
+let hds=[], curHD=null, hdDoc='hd';
+const DIEU_MAC_DINH={
+ d1:'Bên A giao cho bên B thực hiện thí nghiệm hiệu chỉnh vật tư, thiết bị điện của công trình nêu trên. Khối lượng chi tiết theo Phụ lục dự toán kèm theo hợp đồng.',
+ d2:'- Văn bản hợp đồng\n- Phụ lục dự toán thí nghiệm điện\n- Giấy đề nghị thí nghiệm thiết bị của bên A',
+ d3:'- Thực hiện các công việc theo đúng tiến độ và yêu cầu của bên A. Hoàn thành công việc trong 30 ngày, kể từ ngày bên B nhận được đầy đủ hồ sơ thiết bị và văn bản thông báo thực hiện công việc của bên A.\n- Trong quá trình thực hiện công việc phải tuyệt đối đảm bảo an toàn theo đúng quy trình kỹ thuật an toàn điện và các chế độ phiếu công tác, phiếu thao tác.\n- Phân công an toàn viên chịu trách nhiệm giám sát an toàn cho các nhóm và cho đội công trình để đảm bảo thực hiện công việc an toàn cho người và thiết bị.\n- Đảm bảo chất lượng công việc tin cậy, chính xác, trung thực.\n- Cùng với cán bộ bên A xác nhận khối lượng công việc hoàn thành để làm căn cứ xác định giá trị thực hiện hợp đồng và thanh lý hợp đồng.\n- Cam kết bảo mật thông tin của bên A, không cung cấp ra ngoài hoặc cho bên thứ ba.',
+ d4:'- Thông báo trước cho bên B ít nhất 04 giờ để bên B chuẩn bị nhân lực, máy móc, thiết bị thí nghiệm.\n- Vận chuyển vật tư, thiết bị điện cần thí nghiệm của công trình đến địa điểm thí nghiệm của bên B tại: ……………… (đối với vật tư, thiết bị thí nghiệm tại phòng thí nghiệm).\n- Bố trí phương tiện vận chuyển để chở nhân lực, máy móc, thiết bị thí nghiệm từ địa điểm của bên B đến chân công trình và ngược lại (đối với vật tư, thiết bị thí nghiệm tại hiện trường).\n- Cử người chỉ đường, hướng dẫn bên B đến hiện trường để thí nghiệm vật tư, thiết bị cho bên A.\n- Bàn giao hiện trường cho bên B đảm bảo an toàn theo đúng quy định.\n- Tạo mọi điều kiện để bên B thực hiện việc thí nghiệm được thuận lợi và cùng bên B giải quyết những vướng mắc trong quá trình thực hiện hợp đồng.\n- Cử người giám sát an toàn trong quá trình bên B thực hiện công việc.\n- Cùng với bên B xác nhận khối lượng công việc hoàn thành và thanh toán cho bên B theo Điều 5 của hợp đồng.',
+ d51:'Hợp đồng theo đơn giá cố định.',
+ d53:'Ngay khi hợp đồng có hiệu lực, bên B tiến hành thí nghiệm vật tư, thiết bị điện cho bên A. Sau khi thực hiện xong, hai bên lập biên bản nghiệm thu khối lượng hoàn thành làm căn cứ để bên B lập quyết toán, xuất hoá đơn giá trị gia tăng. Bên A thanh toán số tiền theo giá trị quyết toán cho bên B bằng chuyển khoản trong thời gian không quá mười ngày kể từ ngày nhận được hoá đơn GTGT. Sau khi nhận được số tiền này, bên B cung cấp kết quả thí nghiệm vật tư, thiết bị điện cho bên A.\nHình thức thanh toán: chuyển khoản.',
+ d6:'Hai bên cam kết thực hiện các điều khoản đã ghi trong hợp đồng này. Trong quá trình thực hiện, khi có vướng mắc, hai bên phải thông báo cho nhau bằng văn bản để cùng giải quyết. Trường hợp một bên vi phạm gây thiệt hại cho bên kia thì phải bồi hoàn thiệt hại đã gây ra trên cơ sở giá trị thiệt hại thực tế.\nTrường hợp hai bên không giải quyết được bằng thương lượng thì vụ việc được đưa ra Toà án có thẩm quyền tại địa bàn bên B để giải quyết. Quyết định của Toà án là quyết định cuối cùng mà hai bên phải tuân thủ.\nHợp đồng được lập thành 03 bản có giá trị pháp lý như nhau, bên A giữ 01 bản, bên B giữ 02 bản. Hợp đồng có hiệu lực từ ngày ký.',
+ tl4:'Từ thời điểm các bên ký biên bản thanh lý, quan hệ hợp đồng xem như được chấm dứt.\nQuyền và nghĩa vụ của các bên được xác lập trong biên bản thanh lý vẫn có hiệu lực pháp luật cho đến khi các bên hoàn thành nghĩa vụ của mình.\nBiên bản được lập thành 03 bản có giá trị như nhau, bên A giữ 01 bản, bên B giữ 02 bản.'
+};
+const canCuMacDinh=x=>`- Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015 của Quốc hội nước Cộng hoà Xã hội chủ nghĩa Việt Nam;\n- Căn cứ Luật Thương mại số 36/2005/QH11 ngày 14/6/2005 của Quốc hội nước Cộng hoà Xã hội chủ nghĩa Việt Nam;\n- Căn cứ định mức dự toán thí nghiệm điện ban hành kèm theo Thông tư số 05/2023/TT-BCT của Bộ Công Thương;\n- Căn cứ báo giá số ${x.so} của Công ty Dịch vụ Điện lực miền Bắc;\n- Căn cứ đề nghị của bên A, nhu cầu và khả năng của mỗi bên;`;
+const benTrong=()=>({ten:'',dc:'',dd:'',cv:'',uq:'',tk:'',tenTk:'',nh:'',mst:'',dt:'',email:''});
+
+function taoHD(x){
+  const kv=x.kv,lines=x.lines.map(l=>{const n=l.c&&byCode(l.c);const p=n?price(n,kv,x.gia):null;const h=l.hs||1;
+    return {c:l.c||'',ten:l.ghi||l.n,u:l.u||'',sl:+l.sl||0,dg:l.dg,slth:+l.sl||0,bb:'',vl:p?p.VL*h:0,nc:p?p.NC*h:0,m:p?p.M*h:0}});
+  const c={id:'h'+Date.now(),loai:'ngoai',so:'',ngay:'',diaDiemKy:'',congTrinh:x.tieuDe||'',quoteId:x.id,quoteSo:x.so,kv,
+    a:{...benTrong(),ten:x.kh.ten||'',dc:x.kh.dc||'',mst:x.kh.mst||''},b:{...benTrong(),ten:BEN_B_TEN,dc:BEN_B_DC},donViB:'',
+    canCu:canCuMacDinh(x),dieu:{...DIEU_MAC_DINH},lines,move:+x.move||0,moveTh:+x.move||0,vat:P.vat,cpc:P.cpc,tlp:P.tl,
+    nt:{so:'',ngay:'',diaDanh:'',diaDiem:''},tl:{so:'',ngay:'',daTT:0},st:'nhap',ts:Date.now(),log:[]};
+  c.log.push({t:Date.now(),who:ROLE[role],what:'Lập hợp đồng từ báo giá',note:x.so});
+  return c;
+}
+async function luuHD(c){c.ts=Date.now();if(db){try{await db.collection('contracts').doc(c.id).set(c);return}catch(e){console.warn(e)}}LS.set('contracts',hds)}
+const suaHD=()=>curHD&&canEdit()&&curHD.st!=='tl';
+const trong=(v,d='……………………')=>v&&String(v).trim()?esc(v):d;
+const ngayDu=(s,dd='……')=>{if(!s)return `ngày ${dd} tháng ${dd} năm ${dd}`;const d=new Date(s+'T00:00');return `ngày ${String(d.getDate()).padStart(2,'0')} tháng ${String(d.getMonth()+1).padStart(2,'0')} năm ${d.getFullYear()}`};
+const ngaySo=s=>{if(!s)return '……/……/……';const d=new Date(s+'T00:00');return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
+const doan=t=>String(t||'').split('\n').filter(s=>s.trim()).map(s=>`<p>${esc(s)}</p>`).join('');
+function tienHD(c,th){ // th = theo khối lượng thực hiện (quyết toán)
+  const L=c.lines.map(l=>({...l,q:th?(+l.slth||0):(+l.sl||0)}));
+  const sum=k=>L.reduce((s,l)=>s+(l[k]||0)*l.q,0);
+  const mv=th?(+c.moveTh||0):(+c.move||0);
+  const tr=L.reduce((s,l)=>s+Math.round(l.dg*l.q),0)+Math.round(mv),v=Math.round(tr*c.vat/100);
+  const VL=sum('vl'),NC=sum('nc'),M=sum('m'),T=VL+NC+M,C=NC*c.cpc/100,TL=(T+C)*c.tlp/100;
+  const coDinh=L.filter(l=>!l.c).map(l=>({ten:l.ten,u:l.u,q:l.q,dg:l.dg,tt:Math.round(l.dg*l.q)}));
+  return {L,mv,tr,v,sau:tr+v,VL,NC,M,T,C,TL,coDinh};
+}
+function benHTML(p,nhan,goiTat){
+  return `<p><b>${nhan}: ${trong(p.ten)}</b>${goiTat?` (gọi tắt là ${goiTat})`:''}</p>
+  <p>- Địa chỉ: ${trong(p.dc)}</p>
+  <p>- Đại diện: ${trong(p.dd)} &nbsp;&nbsp;&nbsp; Chức vụ: ${trong(p.cv,'………………')}</p>
+  ${p.uq?`<p>&nbsp;&nbsp;(${esc(p.uq)})</p>`:''}
+  <p>- Số tài khoản: ${trong(p.tk)}${p.tenTk?`; Tên tài khoản: ${esc(p.tenTk)}`:''}; tại: ${trong(p.nh)}</p>
+  <p>- Mã số thuế: ${trong(p.mst)}</p>
+  <p>- Điện thoại: ${trong(p.dt)}${p.email?` &nbsp;&nbsp; Email: ${esc(p.email)}`:''}</p>`;
+}
+const quocHieu=`<p class="c" align="center"><b>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b><u>Độc lập - Tự do - Hạnh phúc</u></b></p>`;
+function kyHTML(c,cot){ // cot: [bên A, bên B]
+  return `<table class="ky" width="100%"><tr><td width="50%" align="center"><b>ĐẠI DIỆN BÊN A</b>${cot&&cot[0]?`<div>${cot[0]}</div>`:''}<div class="cho"></div>${c.a.dd?esc(c.a.dd):''}</td><td width="50%" align="center"><b>ĐẠI DIỆN BÊN B</b>${cot&&cot[1]?`<div>${cot[1]}</div>`:''}<div class="cho"></div>${c.b.dd?esc(c.b.dd):''}</td></tr></table>`;
+}
+const soHD=c=>trong(c.so,'……/……/……-HĐTN');
+function docHD(c){const t=tienHD(c,false);
+  return `${quocHieu}<h1>HỢP ĐỒNG<br>THÍ NGHIỆM VẬT TƯ, THIẾT BỊ ĐIỆN</h1><p class="c">Số: ${soHD(c)}</p>
+  <p class="c"><b>Công trình: ${trong(c.congTrinh)}</b></p><div class="i">${doan(c.canCu)}</div>
+  <p>Hôm nay, ${ngayDu(c.ngay)}, tại ${trong(c.diaDiemKy)}, chúng tôi gồm có:</p>
+  ${benHTML(c.a,'Bên A','Bên A')}${benHTML(c.b,'Bên B','bên B')}
+  <p>Hai bên thống nhất ký kết hợp đồng thí nghiệm với các điều khoản sau:</p>
+  <h3>Điều 1. Nội dung công việc phải thực hiện</h3>${doan(c.dieu.d1)}
+  <h3>Điều 2. Thành phần hợp đồng</h3>${doan(c.dieu.d2)}
+  <h3>Điều 3. Trách nhiệm của bên B</h3>${doan(c.dieu.d3)}
+  <h3>Điều 4. Trách nhiệm của bên A</h3>${doan(c.dieu.d4)}
+  <h3>Điều 5. Hình thức, giá trị và phương thức thanh toán</h3>
+  <p>5.1. Hình thức hợp đồng: ${esc(c.dieu.d51)}</p><p>5.2. Giá trị hợp đồng:</p>
+  <table class="gt"><tr><td>- Giá trị trước thuế:</td><td class="n">${fm(t.tr)}</td><td>đồng</td></tr><tr><td>- Thuế GTGT (${c.vat}%):</td><td class="n">${fm(t.v)}</td><td>đồng</td></tr><tr><td><b>Tổng cộng:</b></td><td class="n"><b>${fm(t.sau)}</b></td><td>đồng</td></tr></table>
+  <p><i>Bằng chữ: ${words(t.sau)}.</i></p><p>Giá trị hợp đồng được xác định chi tiết theo Phụ lục dự toán của bên B được bên A chấp nhận.</p>
+  <p>5.3. Phương thức thanh toán:</p>${doan(c.dieu.d53)}
+  <h3>Điều 6. Điều khoản chung</h3>${doan(c.dieu.d6)}${kyHTML(c)}`;
+}
+function bangKinhPhi(c,t,qt){
+  const r=(a,b,v,k)=>`<tr><td>${a}</td><td>${b}</td><td class="n">${fm(v)}</td><td class="c">${k||''}</td></tr>`;
+  return `<h2>BẢNG TỔNG HỢP KINH PHÍ${qt?' QUYẾT TOÁN':''}</h2><table><thead><tr><th>Hạng mục</th><th>Cách tính</th><th class="n">Thành tiền (đ)</th><th>Ký hiệu</th></tr></thead><tbody>
+  ${r('<b>I. Chi phí trực tiếp</b>','VL + NC + M',t.T,'T')}${r('1. Chi phí vật liệu','',t.VL,'VL')}${r('2. Chi phí nhân công','',t.NC,'NC')}${r('3. Chi phí máy thi công','',t.M,'M')}
+  ${r('<b>II. Chi phí chung</b>',`NC × ${c.cpc}%`,t.C,'C')}${r('<b>III. Thu nhập chịu thuế tính trước</b>',`(T + C) × ${c.tlp}%`,t.TL,'TL')}
+  ${t.coDinh.map(l=>r(esc(l.ten),`${fq(l.q)} ${esc(l.u)} × ${fm(l.dg)}`,l.tt,'')).join('')}${t.mv?r('Chi phí chuyển quân, đi lại','',t.mv,''):''}
+  ${r('<b>Giá trị trước thuế</b>','',t.tr,'Z')}${r(`Thuế giá trị gia tăng`,`Z × ${c.vat}%`,t.v,'VAT')}${r('<b>Giá trị sau thuế</b>','Z + VAT',t.sau,'')}</tbody></table>
+  <p class="mut2">Đơn giá từng hạng mục đã gồm chi phí chung và thu nhập chịu thuế tính trước; bảng trên tách các thành phần để đối chiếu, chênh lệch nhỏ do làm tròn.</p>`;
+}
+function bangDong(c,t,qt){
+  return `<table><thead><tr><th width="6%">TT</th><th width="40%">Danh mục thí nghiệm</th><th width="8%">ĐVT</th><th class="n" width="10%">Số lượng</th><th class="n" width="17%">Đơn giá (đ)</th><th class="n" width="19%">Thành tiền (đ)</th></tr></thead><tbody>
+  ${t.L.map((l,i)=>`<tr><td>${i+1}</td><td>${l.c?`<span class="code">${esc(l.c)}</span> `:''}${esc(l.ten)}</td><td>${esc(l.u)}</td><td class="n">${fq(l.q)}</td><td class="n">${fm(l.dg)}</td><td class="n">${fm(l.dg*l.q)}</td></tr>`).join('')}
+  ${t.mv?`<tr><td>${t.L.length+1}</td><td>Chi phí chuyển quân, đi lại</td><td>Trọn gói</td><td class="n">1</td><td class="n">${fm(t.mv)}</td><td class="n">${fm(t.mv)}</td></tr>`:''}
+  <tr class="tot"><td colspan="5">Cộng trước thuế</td><td class="n">${fm(t.tr)}</td></tr><tr><td colspan="5">Thuế GTGT ${c.vat}%</td><td class="n">${fm(t.v)}</td></tr><tr class="tot"><td colspan="5">Tổng cộng</td><td class="n">${fm(t.sau)}</td></tr></tbody></table>`;
+}
+function biaGT(t){return `<table class="gt"><tr><td>Giá trị trước thuế:</td><td class="n">${fm(t.tr)}</td><td>đồng</td></tr><tr><td>Thuế giá trị gia tăng:</td><td class="n">${fm(t.v)}</td><td>đồng</td></tr><tr><td><b>Giá trị sau thuế:</b></td><td class="n"><b>${fm(t.sau)}</b></td><td>đồng</td></tr></table><p><i>Bằng chữ: ${words(t.sau)}.</i></p>`}
+function docDT(c){const t=tienHD(c,false);
+  return `<h1>PHỤ LỤC: DỰ TOÁN THÍ NGHIỆM ĐIỆN</h1><p class="c"><i>(Kèm theo hợp đồng số: ${soHD(c)}, ${ngayDu(c.ngay)})</i></p><p class="c"><b>Công trình: ${trong(c.congTrinh)}</b></p>
+  ${biaGT(t)}<h2>BẢNG DỰ TOÁN CHI TIẾT</h2>${bangDong(c,t,false)}${bangKinhPhi(c,t,false)}${kyHTML(c)}`;
+}
+const soNT=c=>trong(c.nt.so,'……/……/XNKL');
+function docNT(c){const t=tienHD(c,true);const tongHD=c.lines.reduce((s,l)=>s+(+l.sl||0),0),tongTH=c.lines.reduce((s,l)=>s+(+l.slth||0),0);
+  return `<table class="dau2" width="100%"><tr><td width="45%" align="center"><b>CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC</b><div><b>${trong(c.donViB,'……………………')}</b></div><div>Số: ${soNT(c)}</div></td><td width="55%" align="center">${quocHieu}<div><i>${trong(c.nt.diaDanh,'……')}, ${ngayDu(c.nt.ngay)}</i></div></td></tr></table>
+  <h1>BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG THÍ NGHIỆM HOÀN THÀNH</h1>
+  <p>- Căn cứ hợp đồng số ${soHD(c)}, ${ngayDu(c.ngay)} giữa ${trong(c.a.ten)} và ${esc(c.b.ten)};</p><p>- Căn cứ kết quả thí nghiệm vật tư, thiết bị điện.</p>
+  <p>Bên B đã thực hiện khối lượng thí nghiệm hoàn thành như sau:</p>
+  <p>Công trình: <b>${trong(c.congTrinh)}</b></p><p>Bên A: <b>${trong(c.a.ten)}</b></p><p>Địa điểm thi công: ${trong(c.nt.diaDiem)}</p><p>Đại diện bên A: ${trong(c.a.dd)} &nbsp;&nbsp; Chức vụ: ${trong(c.a.cv,'………………')}</p>
+  <p>Khối lượng cụ thể như sau:</p>
+  <table><thead><tr><th width="6%">TT</th><th width="18%">Số biên bản thí nghiệm</th><th width="44%">Tên thiết bị, quy cách</th><th width="8%">ĐVT</th><th class="n" width="12%">SL hợp đồng</th><th class="n" width="12%">SL thực hiện</th></tr></thead><tbody>
+  ${c.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${trong(l.bb,'……')}</td><td>${esc(l.ten)}</td><td>${esc(l.u)}</td><td class="n">${fq(l.sl)}</td><td class="n">${fq(l.slth)}</td></tr>`).join('')}
+  <tr class="tot"><td colspan="4">Tổng cộng</td><td class="n">${fq(tongHD)}</td><td class="n">${fq(tongTH)}</td></tr></tbody></table>${kyHTML(c)}`;
+}
+const soTL=c=>trong(c.tl.so,'……/……/……-TLHĐ');
+function docQT(c){const t=tienHD(c,true);
+  return `<h1>PHỤ LỤC: QUYẾT TOÁN THÍ NGHIỆM ĐIỆN</h1><p class="c"><i>(Kèm theo thanh lý hợp đồng số: ${soTL(c)}, ${ngayDu(c.tl.ngay)})</i></p><p class="c"><b>Công trình: ${trong(c.congTrinh)}</b></p>
+  ${biaGT(t)}<h2>BẢNG QUYẾT TOÁN THEO KHỐI LƯỢNG THỰC HIỆN</h2>${bangDong(c,t,true)}${bangKinhPhi(c,t,true)}${kyHTML(c)}`;
+}
+function docTL(c){const h=tienHD(c,false),q=tienHD(c,true),da=+c.tl.daTT||0;
+  return `${quocHieu}<h1>THANH LÝ HỢP ĐỒNG THÍ NGHIỆM ĐIỆN</h1><p class="c">Số: ${soTL(c)} – Ngày ${ngaySo(c.tl.ngay)}</p>
+  <div class="i"><p>- Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015;</p><p>- Căn cứ Luật Thương mại số 36/2005/QH11 ngày 14/6/2005;</p>
+  <p>- Căn cứ hợp đồng số ${soHD(c)}, ${ngayDu(c.ngay)} giữa ${trong(c.a.ten)} với ${esc(c.b.ten)} về việc thí nghiệm điện công trình: ${trong(c.congTrinh)};</p>
+  <p>- Căn cứ biên bản nghiệm thu khối lượng thí nghiệm hoàn thành số ${soNT(c)}, ${ngayDu(c.nt.ngay)};</p></div>
+  ${benHTML(c.a,'Bên A')}${benHTML(c.b,'Bên B')}
+  <p class="c"><b>CÙNG NHAU THANH LÝ HỢP ĐỒNG THEO CÁC ĐIỀU KHOẢN SAU:</b></p>
+  <h3>Điều 1. Khối lượng</h3><p>Bên B đã hoàn thành khối lượng công việc theo đề nghị của bên A, đảm bảo đúng yêu cầu về kỹ thuật và chất lượng (phụ lục quyết toán đính kèm).</p>
+  <h3>Điều 2. Giá trị (đã bao gồm thuế GTGT)</h3><table class="gt"><tr><td>Giá trị hợp đồng đã ký kết:</td><td class="n">${fm(h.sau)}</td><td>đồng</td></tr><tr><td>Giá trị quyết toán:</td><td class="n">${fm(q.sau)}</td><td>đồng</td></tr></table>
+  <h3>Điều 3. Thanh toán</h3><table class="gt"><tr><td>Số tiền bên A phải thanh toán cho bên B:</td><td class="n">${fm(q.sau)}</td><td>đồng</td></tr><tr><td>Số tiền bên A đã thanh toán cho bên B:</td><td class="n">${fm(da)}</td><td>đồng</td></tr>
+  <tr><td><b>Số tiền bên A còn phải thanh toán cho bên B:</b></td><td class="n"><b>${fm(Math.max(q.sau-da,0))}</b></td><td>đồng</td></tr>${da>q.sau?`<tr><td>Số tiền bên B phải hoàn lại cho bên A:</td><td class="n">${fm(da-q.sau)}</td><td>đồng</td></tr>`:''}</table>
+  <p><i>Bằng chữ (số tiền còn phải thanh toán): ${words(Math.max(q.sau-da,0))}.</i></p><p>Hình thức thanh toán: chuyển khoản hoặc tiền mặt.</p>
+  <h3>Điều 4. Điều khoản thanh lý</h3>${doan(c.dieu.tl4)}${kyHTML(c)}`;
+}
+const DOCS={hd:['Hợp đồng',docHD],dt:['Phụ lục dự toán',docDT],nt:['Biên bản nghiệm thu',docNT],qt:['Phụ lục quyết toán',docQT],tl:['Thanh lý hợp đồng',docTL]};
+
+function vHD(){
+  if(curHD)return vHDct();
+  const L=hds.filter(c=>role!=='kh'||c.st!=='nhap').sort((a,b)=>b.ts-a.ts);
+  const nguon=quotes.filter(x=>['gui','kh'].includes(x.st));
+  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Hợp đồng</h2><p class="mut">${L.length} hợp đồng · lập từ báo giá đã gửi khách hoặc khách đã chấp nhận</p></div>
+  ${canEdit()?`<div class="row"><select id="hdq"><option value="">Chọn báo giá để lập hợp đồng</option>${nguon.map(x=>`<option value="${esc(x.id)}">${esc(x.so)} · ${esc(x.kh.ten||'')} · ${fm(tot(x).sau)} đ</option>`).join('')}</select><button class="btn p" id="hdnew">Lập hợp đồng ngoài ngành</button></div>`:''}</div>
+  ${canEdit()&&!nguon.length?'<p class="mut">Chưa có báo giá nào ở trạng thái "Đã gửi khách" hoặc "Khách chấp nhận".</p>':''}
+  <div class="scroll"><table class="stack"><thead><tr><th>Số hợp đồng</th><th>Bên A</th><th>Công trình</th><th class="n">Giá trị sau thuế</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
+  ${L.map(c=>`<tr data-hd="${esc(c.id)}" style="cursor:pointer"><td><b>${c.so?esc(c.so):'<span class="mut">Chưa có số</span>'}</b><div class="mut">Từ báo giá ${esc(c.quoteSo)}</div></td><td>${esc(c.a.ten)}</td><td>${esc(c.congTrinh)}</td><td class="n">${fm(tienHD(c,false).sau)}</td><td><span class="tag ${HST[c.st][1]}">${HST[c.st][0]}</span></td><td class="mut">${new Date(c.ts).toLocaleString('vi-VN')}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Chưa có hợp đồng.</td></tr>'}
+  </tbody></table></div></section>`;
+}
+function oHD(nhan,path,ph,o={}){const v=path.split('.').reduce((a,k)=>a?.[k],curHD)??'';const ed=suaHD();
+  if(o.ta)return `<label class="fl">${nhan}<textarea data-h="${path}" rows="${o.ta}" ${ed?'':'disabled'} placeholder="${esc(ph||'')}">${esc(v)}</textarea></label>`;
+  return `<label class="fl${o.w?' w':''}">${nhan}<input data-h="${path}" type="${o.type||'text'}" value="${esc(v)}" placeholder="${esc(ph||'')}" ${ed?'':'disabled'}></label>`}
+function oBen(k,nhan){return `<h3>${nhan}</h3><div class="fgrid">${oHD('Tên tổ chức',k+'.ten','',{w:1})}${oHD('Địa chỉ',k+'.dc','',{w:1})}${oHD('Người đại diện',k+'.dd','Ví dụ: Ông Nguyễn Văn A')}${oHD('Chức vụ',k+'.cv')}${oHD('Văn bản ủy quyền (nếu có)',k+'.uq','Ví dụ: Theo giấy ủy quyền số … ngày …',{w:1})}${oHD('Số tài khoản',k+'.tk')}${k==='b'?oHD('Tên tài khoản',k+'.tenTk'):''}${oHD('Tại ngân hàng',k+'.nh')}${oHD('Mã số thuế',k+'.mst')}${oHD('Điện thoại',k+'.dt')}${oHD('Email (nếu có)',k+'.email')}</div>`}
+function vHDct(){
+  const c=curHD,ed=suaHD(),t=tienHD(c,false),q=tienHD(c,true);
+  const act=[];
+  if(ed)act.push('<button class="btn p" id="hdsave">Lưu</button>');
+  if(canEdit())act.push(`<select id="hdst">${Object.entries(HST).map(([k,v])=>`<option value="${k}"${c.st===k?' selected':''}>${v[0]}</option>`).join('')}</select>`);
+  if(role==='admin')act.push('<button class="btn r" id="hddel">Xóa hợp đồng</button>');
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="hdclose">← Danh sách hợp đồng</button><div class="row">${act.join('')}</div></div>
+  <div class="grid2"><section class="card">
+   <div class="row" style="justify-content:space-between"><h2>${LOAI_HD[c.loai]}</h2><span class="tag ${HST[c.st][1]}">${HST[c.st][0]}</span></div>
+   <p class="mut">Lập từ báo giá ${esc(c.quoteSo)} · giá trị trước thuế ${fm(t.tr)} đ, sau thuế ${fm(t.sau)} đ. Ô để trống sẽ in thành dòng chấm để điền tay.</p>
+   <h3>Thông tin chung</h3><div class="fgrid">${oHD('Số hợp đồng','so','Ví dụ: 01/2026/…-HĐTN')}${oHD('Ngày ký','ngay','',{type:'date'})}${oHD('Nơi ký','diaDiemKy','Ví dụ: Văn phòng bên B',{w:1})}${oHD('Công trình','congTrinh','',{w:1})}${oHD('Đơn vị thực hiện của bên B (in trên biên bản nghiệm thu)','donViB','Ví dụ: Xí nghiệp Dịch vụ Điện lực …',{w:1})}</div>
+   ${oBen('a','Bên A (khách hàng)')}${oBen('b','Bên B (Công ty Dịch vụ Điện lực miền Bắc)')}
+   <h3>Căn cứ và điều khoản</h3>${oHD('Căn cứ (mỗi dòng một căn cứ)','canCu','',{ta:6})}
+   ${oHD('Điều 1. Nội dung công việc','dieu.d1','',{ta:3})}${oHD('Điều 2. Thành phần hợp đồng','dieu.d2','',{ta:3})}${oHD('Điều 3. Trách nhiệm của bên B','dieu.d3','',{ta:7})}${oHD('Điều 4. Trách nhiệm của bên A','dieu.d4','',{ta:8})}
+   ${oHD('5.1. Hình thức hợp đồng','dieu.d51')}${oHD('5.3. Phương thức thanh toán','dieu.d53','',{ta:5})}${oHD('Điều 6. Điều khoản chung','dieu.d6','',{ta:5})}
+   <h3>Nghiệm thu khối lượng</h3><div class="fgrid">${oHD('Số biên bản nghiệm thu','nt.so')}${oHD('Ngày nghiệm thu','nt.ngay','',{type:'date'})}${oHD('Địa danh ghi ngày','nt.diaDanh','Ví dụ: Hà Nội')}${oHD('Địa điểm thi công','nt.diaDiem','',{w:1})}</div>
+   <div class="scroll"><table><thead><tr><th>Hạng mục</th><th class="n">SL HĐ</th><th class="n">SL thực hiện</th><th>Số biên bản TN</th></tr></thead><tbody>
+   ${c.lines.map((l,i)=>`<tr><td>${esc(l.ten)}<div class="mut">${esc(l.u)} · ${fm(l.dg)} đ</div></td><td class="n">${fq(l.sl)}</td><td class="n">${ed?`<input data-hl="${i}" data-k="slth" type="number" min="0" step="any" value="${l.slth}" style="width:80px">`:fq(l.slth)}</td><td>${ed?`<input data-hl="${i}" data-k="bb" value="${esc(l.bb||'')}" placeholder="…/BBTN" style="width:120px">`:esc(l.bb)}</td></tr>`).join('')}
+   ${c.move?`<tr><td>Chi phí chuyển quân, đi lại</td><td class="n">${fm(c.move)}</td><td class="n">${ed?`<input data-h="moveTh" type="number" min="0" value="${c.moveTh}" style="width:110px">`:fm(c.moveTh)}</td><td></td></tr>`:''}
+   </tbody></table></div>
+   <h3>Quyết toán và thanh lý</h3><p class="mut">Giá trị quyết toán theo khối lượng thực hiện: ${fm(q.tr)} đ trước thuế, ${fm(q.sau)} đ sau thuế.</p>
+   <div class="fgrid">${oHD('Số thanh lý','tl.so')}${oHD('Ngày thanh lý','tl.ngay','',{type:'date'})}${oHD('Bên A đã thanh toán (đ)','tl.daTT','',{type:'number'})}</div>
+   ${oHD('Điều 4 biên bản thanh lý','dieu.tl4','',{ta:4})}
+   <h3>Lịch sử</h3><div class="log">${c.log.slice().reverse().map(e=>`<div><b>${esc(e.who)}</b> · ${esc(e.what)}<div class="mut">${new Date(e.t).toLocaleString('vi-VN')}${e.note?' · '+esc(e.note):''}</div></div>`).join('')}</div>
+  </section>
+  <section><div class="pill" style="margin-bottom:8px">${Object.entries(DOCS).map(([k,v])=>`<button data-doc="${k}" class="${hdDoc===k?'on':''}">${v[0]}</button>`).join('')}</div>
+  <div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn" id="hdpdf">Xuất PDF</button><button class="btn" id="hdword">Xuất Word</button><button class="btn" id="hdzip">Xuất Word cả bộ</button></div>
+  <div class="sheet hdoc" id="hdsheet">${DOCS[hdDoc][1](c)}</div></section></div>`;
+}
+const HDOC_CSS=`body{font-family:'Times New Roman',serif;font-size:13pt;line-height:1.35}p{margin:3pt 0;text-align:justify}h1{font-size:14pt;text-align:center;margin:10pt 0 4pt}h2{font-size:13pt;text-align:center;margin:10pt 0 4pt}h3{font-size:13pt;margin:8pt 0 2pt}.c{text-align:center}.i p{font-style:italic}.qh{text-align:center}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:3pt 4pt;vertical-align:top;font-size:11.5pt}th{text-align:center}.n{text-align:right;white-space:nowrap}.tot td{font-weight:bold}table.gt td,table.ky td,table.dau2 td{border:0}table.gt{width:auto}table.ky td{text-align:center;width:50%;padding-top:14pt}table.dau2 td{text-align:center;width:50%}.cho{height:70pt}.code{font-size:10pt}.mut2{font-size:10.5pt;font-style:italic}`;
+const khongDau=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
+const tenFileHD=(c,k)=>khongDau(DOCS[k][0]+'_'+(c.so||c.quoteSo||'')).replace(/[^A-Za-z0-9._-]+/g,'_');
+function wordHTML(c,keys){
+  const body=keys.map((k,i)=>`${i?'<br clear=all style="page-break-before:always">':''}${DOCS[k][1](c)}`).join('');
+  // Word/LibreOffice đọc thuộc tính căn lề tin cậy hơn class CSS
+  const w=body.replace(/class="c"(?! align)/g,'class="c" align="center"').replace(/<td class="n">/g,'<td class="n" align="right" nowrap>').replace(/<table class="gt">/g,'<table class="gt" width="80%">').replace(/<table>/g,'<table width="100%" border="1" cellspacing="0" cellpadding="4">').replace(/<h1>/g,'<h1 align="center">').replace(/<h2>/g,'<h2 align="center">');
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(DOCS[keys[0]][0])}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page{size:21cm 29.7cm;margin:2cm 1.5cm 2cm 2.5cm}${HDOC_CSS}</style></head><body>${w}</body></html>`;
+}
+async function xuatWord(keys){const c=curHD;const blob=new Blob(['﻿'+wordHTML(c,keys)],{type:'application/msword'});
+  c.log.push({t:Date.now(),who:ROLE[role],what:'Xuất Word',note:keys.map(k=>DOCS[k][0]).join(', ')});await luuHD(c);
+  await give(blob,(keys.length>1?khongDau('Bo_ho_so_'+(c.so||c.quoteSo)).replace(/[^A-Za-z0-9._-]+/g,'_'):tenFileHD(c,keys[0]))+'.doc');}
+async function xuatPdfHD(){const c=curHD;c.log.push({t:Date.now(),who:ROLE[role],what:'Xuất PDF',note:DOCS[hdDoc][0]});await luuHD(c);
+  await pdfTu($('#hdsheet'),false,tenFileHD(c,hdDoc)+'.pdf');}
+function docFormHD(){if(!suaHD())return;document.querySelectorAll('[data-h]').forEach(i=>{const ks=i.dataset.h.split('.');let o=curHD;for(const k of ks.slice(0,-1))o=o[k];const k=ks.at(-1);o[k]=i.type==='number'?(+i.value||0):i.value})}
+function bindHD(){
+  const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};
+  document.querySelectorAll('[data-hd]').forEach(r=>r.onclick=()=>{curHD=hds.find(c=>c.id===r.dataset.hd);hdDoc='hd';render()});
+  on('#hdnew','click',async()=>{const x=quotes.find(q=>q.id===$('#hdq').value);if(!x){dialog('<h2>Chọn báo giá</h2><p>Chọn một báo giá đã gửi khách hoặc khách đã chấp nhận để lập hợp đồng.</p><button class="btn" data-x>Đóng</button>');return}
+    const c=taoHD(x);hds.push(c);curHD=c;hdDoc='hd';await luuHD(c);render()});
+  on('#hdclose','click',()=>{docFormHD();curHD=null;render()});
+  document.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{docFormHD();$('#hdsheet').innerHTML=DOCS[hdDoc][1](curHD)});
+  document.querySelectorAll('[data-hl]').forEach(i=>i.onchange=()=>{const l=curHD.lines[+i.dataset.hl];l[i.dataset.k]=i.dataset.k==='bb'?i.value:(+i.value||0);docFormHD();render()});
+  document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{docFormHD();hdDoc=b.dataset.doc;render()});
+  on('#hdsave','click',async()=>{docFormHD();curHD.log.push({t:Date.now(),who:ROLE[role],what:'Lưu hợp đồng'});await luuHD(curHD);render()});
+  on('#hdst','change',async e=>{docFormHD();curHD.st=e.target.value;curHD.log.push({t:Date.now(),who:ROLE[role],what:'Chuyển trạng thái',note:HST[curHD.st][0]});await luuHD(curHD);render()});
+  on('#hddel','click',()=>dialog(`<h2>Xóa hợp đồng?</h2><p>Hợp đồng ${esc(curHD.so||'chưa có số')} (từ báo giá ${esc(curHD.quoteSo)}) sẽ bị xóa vĩnh viễn.</p><div class="row"><button class="btn r" id="dhdel">Xóa</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dhdel','click',async()=>{const id=curHD.id;hds=hds.filter(c=>c.id!==id);curHD=null;closeDlg();if(db){try{await db.collection('contracts').doc(id).delete()}catch(e){console.warn(e)}}LS.set('contracts',hds);render()})));
+  on('#hdword','click',()=>{docFormHD();xuatWord([hdDoc]).catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
+  on('#hdzip','click',()=>{docFormHD();xuatWord(Object.keys(DOCS)).catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
+  on('#hdpdf','click',()=>{docFormHD();xuatPdfHD().catch(e=>dialog(`<p>${esc(e.message)}</p><button class="btn" data-x>Đóng</button>`))});
+  on('#qhd','click',async()=>{readForm();const c=taoHD(cur);hds.push(c);await luuHD(c);cur=null;curHD=c;hdDoc='hd';setView('hd')});
+}
+
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){q='';if(cur&&editable())readForm();if(curHD)docFormHD();setView(b.dataset.v)}});
 $('#role').addEventListener('change',e=>{role=e.target.value;if(cur&&editable())readForm();render()});
 
 loadLocal();
@@ -487,6 +758,7 @@ fetch('data.json').then(r=>r.json()).then(j=>{D=j;sel='EA.21110';render()}).catc
   try{const d=await claude.use('db');if(!d)return;db=d;
         db.collection('quotes').onSnapshot(s=>{const keep=cur&&editable()?cur.id:null;quotes=s.docs.map(d=>structuredClone(d.data()));if(keep){const f=quotes.findIndex(x=>x.id===keep);if(f>=0)quotes[f]=cur;else quotes.push(cur)}else if(cur){cur=quotes.find(x=>x.id===cur.id)||cur}render()});
     db.collection('custs').onSnapshot(s=>{custs=s.docs.map(d=>structuredClone(d.data()));if(view==='kh')render()});
+    db.collection('contracts').onSnapshot(s=>{const keep=curHD&&suaHD()?curHD.id:null;hds=s.docs.map(d=>structuredClone(d.data()));if(keep){const f=hds.findIndex(c=>c.id===keep);if(f>=0)hds[f]=curHD;else hds.push(curHD)}else if(curHD){curHD=hds.find(c=>c.id===curHD.id)||null}if(view==='hd'&&!keep)render()});
     db.collection('tpls').onSnapshot(s=>{tpls=s.docs.map(d=>structuredClone(d.data()));if(view==='kh')render()});
     db.doc('settings/params').onSnapshot(s=>{const v=s.exists&&s.data();if(v){P=Object.assign(P,structuredClone(v));if(!cur||!editable())render()}});
   }catch(e){console.warn(e)}
