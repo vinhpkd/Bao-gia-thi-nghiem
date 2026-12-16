@@ -119,7 +119,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fm=n=>Math.round(n||0).toLocaleString('vi-VN');
 const fq=n=>(+n).toLocaleString('vi-VN',{maximumFractionDigits:4});
 const CH={EA:'I. Máy phát, động cơ, máy biến áp lực',EB:'II. Khí cụ điện, trang bị điện',EC:'III. Chống sét van, tiếp đất',ED:'IV. Rơ le bảo vệ, tự động',EE:'V. Thiết bị đo lường điện',EF:'VI. Thiết bị đo lường nhiệt',EG:'VII. Mạch điều khiển, đo lường, bảo vệ, tín hiệu',EH:'VIII. Mẫu hóa',EI:'IX. Tổ hợp phục vụ thí nghiệm'};
-const ST={nhap:['Nháp','s-nhap'],cho:['Chờ duyệt','s-cho'],duyet:['Đã duyệt','s-duyet'],tra:['Trả lại','s-tra'],gui:['Đã gửi khách','s-gui'],kh:['Khách chấp nhận','s-kh'],tc:['Khách từ chối','s-tc']};
+const ST={nhap:['Nháp','s-nhap'],cho:['Chờ duyệt','s-cho'],duyet:['Đã duyệt','s-duyet'],tra:['Trả lại','s-tra']};
+const chuanBG=x=>{if(['gui','kh','tc'].includes(x.st))x.st='duyet';return x};
 const ROLE={admin:'Admin',nv:'Nhân viên báo giá',xem:'Chỉ xem',kh:'Khách hàng'};
 let D=null, view='dm', role='nv', sel=null, q='', ch='', db=null, dl=null;
 let P={cpc:65,tl:6,vat:8,move:384000,over:{}};
@@ -132,7 +133,7 @@ async function save(col,obj){
   const arr=col==='quotes'?quotes:col==='custs'?custs:col==='contracts'?hds:tpls; LS.set(col,arr);
 }
 async function saveP(){ if(db){try{await db.doc('settings/params').set(P);return}catch(e){}} LS.set('params',P) }
-function loadLocal(){quotes=LS.get('quotes',[]);custs=LS.get('custs',[]);tpls=LS.get('tpls',[]);hds=LS.get('contracts',[]).map(chuanHD);P=Object.assign(P,LS.get('params',{}))}
+function loadLocal(){quotes=LS.get('quotes',[]).map(chuanBG);custs=LS.get('custs',[]);tpls=LS.get('tpls',[]);hds=LS.get('contracts',[]).map(chuanHD);P=Object.assign(P,LS.get('params',{}))}
 
 // ---------- pricing ----------
 function rp(code,kv){const o=P.over[code];if(o&&o[kv]!=null)return o[kv];return D.res[code]?.p[kv]||0}
@@ -190,11 +191,11 @@ function detail(n){
 const canEdit=()=>role==='nv'||role==='admin';
 function vBG(){
   if(cur)return vQuote();
-  const L=quotes.filter(x=>(qFilter==='all'||x.st===qFilter)&&(role!=='kh'||['gui','kh','tc'].includes(x.st))).sort((a,b)=>b.ts-a.ts);
+  const L=quotes.filter(x=>(qFilter==='all'||x.st===qFilter)&&(role!=='kh'||x.st==='duyet')).sort((a,b)=>b.ts-a.ts);
   return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Báo giá</h2><p class="mut">${quotes.length} báo giá</p></div>
   ${canEdit()?'<div class="row"><button class="btn p" id="newq">Tạo báo giá</button><button class="btn" id="fromtpl">Tạo từ mẫu công ty</button></div>':''}</div>
   <div class="pill" style="margin:10px 0">${[['all','Tất cả'],...Object.entries(ST).map(([k,v])=>[k,v[0]])].map(([k,v])=>`<button data-f="${k}" class="${qFilter===k?'on':''}">${v}</button>`).join('')}</div>
-  ${role==='kh'?'<p class="banner">Bạn đang xem với vai trò Khách hàng: chỉ thấy báo giá đã được gửi.</p>':''}
+  ${role==='kh'?'<p class="banner">Bạn đang xem với vai trò Khách hàng: chỉ thấy báo giá đã được duyệt.</p>':''}
   <div class="scroll"><table class="stack"><thead><tr><th>Số</th><th>Khách hàng</th><th>Mẫu</th><th class="n">Tổng sau thuế</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
   ${L.map(x=>`<tr data-q="${esc(x.id)}" style="cursor:pointer"><td><b>${esc(x.so)}</b></td><td>${esc(x.kh.ten)}</td><td>Mẫu ${m2(x)?2:1} · KV${x.kv+1}</td><td class="n">${fm(tot(x).sau)}</td><td><span class="tag ${ST[x.st][1]}">${ST[x.st][0]}</span></td><td class="mut">${new Date(x.ts).toLocaleString('vi-VN')}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Chưa có báo giá. Bấm "Tạo báo giá" để bắt đầu.</td></tr>'}
   </tbody></table></div></section>`;
@@ -206,10 +207,9 @@ function vQuote(){
   const act=[];
   if(ed){act.push('<button class="btn" id="qsave">Lưu nháp</button>','<button class="btn p" id="qsend">Gửi duyệt</button>')}
   if(role==='admin'&&x.st==='cho')act.push('<button class="btn p" id="qok">Duyệt</button>','<button class="btn r" id="qback">Trả lại</button>');
-  if(canEdit()&&x.st==='duyet')act.push('<button class="btn p" id="qmail">Gửi cho khách</button>');
-  if(role==='kh'&&x.st==='gui')act.push('<button class="btn p" id="qacc">Chấp nhận</button>','<button class="btn r" id="qrej">Từ chối</button>');
+  if(canEdit()&&x.st==='duyet')act.push('<button class="btn" id="qmail">Gửi email cho khách</button>');
   if(canEdit()&&!ed)act.push('<button class="btn" id="qcopy">Tạo bản sửa đổi</button>');
-  if(canEdit()&&['gui','kh'].includes(x.st))act.push('<button class="btn p" id="qhd">Lập hợp đồng</button>');
+  if(canEdit()&&x.st==='duyet')act.push('<button class="btn p" id="qhd">Lập hợp đồng</button>');
   if(role==='admin')act.push('<button class="btn r" id="qdel">Xóa báo giá</button>');
   return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="qclose">← Danh sách</button><div class="row">${act.join('')}</div></div>
   <div class="grid2"><section class="card">
@@ -260,7 +260,7 @@ function sheet(x,t){
   <tr class="tot"><td colspan="5">Giá trị trước thuế</td><td class="n">${fm(t.tr)}</td></tr><tr><td colspan="5">Thuế GTGT ${P.vat}%</td><td class="n">${fm(t.v)}</td></tr>
   <tr class="tot"><td colspan="5">Thành tiền</td><td class="n">${fm(t.sau)}</td></tr></tbody></table>
   <p><i>Bằng chữ: ${words(t.sau)}.</i></p>
-  <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:18px"><div><b>KHÁCH HÀNG</b></div><div><b>KT. GIÁM ĐỐC</b>${['duyet','gui','kh'].includes(x.st)?'<div style="color:#0b4ea2;margin-top:24px">Đã duyệt</div>':''}</div></div>`;
+  <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:18px"><div><b>KHÁCH HÀNG</b></div><div><b>KT. GIÁM ĐỐC</b>${x.st==='duyet'?'<div style="color:#0b4ea2;margin-top:24px">Đã duyệt</div>':''}</div></div>`;
 }
 function m2(x){return +x.mau===2}
 function soNgay(x){const d=x.ngay?new Date(x.ngay+'T00:00'):new Date(x.ts);return d}
@@ -280,7 +280,7 @@ function sheet2(x,t){
   <tr><td colspan="${nc-1}">Thuế GTGT ${P.vat}% 增值税</td><td class="n">${fm(t.v)}</td></tr>
   <tr class="tot"><td colspan="${nc-1}">Tổng giá sau thuế 含税总价</td><td class="n">${fm(t.sau)}</td></tr></tbody></table></div>
   <p><i>Bằng chữ: ${words(t.sau)}.</i></p>
-  <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:14px"><div></div><div><i>Hà Nội, ngày ${String(d.getDate()).padStart(2,'0')} tháng ${d.getMonth()+1} năm ${d.getFullYear()}</i><div><b>KT. GIÁM ĐỐC / 代署长</b></div><div><b>PHÓ GIÁM ĐỐC / 副总监</b></div>${['duyet','gui','kh'].includes(x.st)?'<div style="color:#0b4ea2;margin-top:24px">Đã duyệt</div>':'<div style="height:48px"></div>'}</div></div>`;
+  <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:14px"><div></div><div><i>Hà Nội, ngày ${String(d.getDate()).padStart(2,'0')} tháng ${d.getMonth()+1} năm ${d.getFullYear()}</i><div><b>KT. GIÁM ĐỐC / 代署长</b></div><div><b>PHÓ GIÁM ĐỐC / 副总监</b></div>${x.st==='duyet'?'<div style="color:#0b4ea2;margin-top:24px">Đã duyệt</div>':'<div style="height:48px"></div>'}</div></div>`;
 }
 function vKH(){
   const L=custs.slice().sort((a,b)=>a.ten.localeCompare(b.ten,'vi'));
@@ -361,7 +361,7 @@ async function exportXlsx(){
   for(let c=1;c<=6;c++){const cell=h.getCell(c);cell.font={name:XFONT,size:12,bold:true};cell.fill=XF;cell.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
   r++;xDong(ws,r,1,6,'Bằng chữ: '+words(t.sau)+'.',{font:{italic:true}});ws.getRow(r).height=30;r+=2;
   xDong(ws,r,1,2,'KHÁCH HÀNG',{font:{bold:true},al:{horizontal:'center'}});xDong(ws,r,4,6,'KT. GIÁM ĐỐC',{font:{bold:true},al:{horizontal:'center'}});
-  if(['duyet','gui','kh'].includes(x.st))xDong(ws,r+3,4,6,'Đã duyệt',{font:{color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});
+  if(x.st==='duyet')xDong(ws,r+3,4,6,'Đã duyệt',{font:{color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});
   ws.pageSetup.printArea=`A1:F${r+6}`;
   await luuXlsx(wb,'BaoGia_'+x.so.replace(/\//g,'-')+'.xlsx');
 }
@@ -461,9 +461,7 @@ function bind(){
   on('#qsend','click',async()=>{readForm();if(!cur.kh.ten||!cur.lines.length){dialog('<h2>Chưa đủ thông tin</h2><p>Cần tên khách hàng và ít nhất 1 hạng mục.</p><button class="btn" data-x>Đóng</button>');return}cur.st='cho';logq('Gửi duyệt');await persist();render()});
   on('#qok','click',async()=>{cur.st='duyet';logq('Duyệt báo giá');await persist();render()});
   on('#qback','click',()=>dialog(`<h2>Trả lại báo giá</h2><textarea id="why" rows="3" style="width:100%" placeholder="Lý do (bắt buộc)"></textarea><div class="row" style="margin-top:10px"><button class="btn r" id="dback">Trả lại</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dback','click',async()=>{const w=$('#why').value.trim();if(!w)return;cur.st='tra';logq('Trả lại',w);closeDlg();await persist();render()})));
-  on('#qmail','click',()=>dialog(`<h2>Gửi báo giá cho khách</h2><p>Bản demo không gửi email thật. Ứng dụng chính thức sẽ gửi PDF đính kèm tới địa chỉ dưới đây và ghi vào lịch sử.</p><input id="mto" type="email" placeholder="Email khách hàng" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn p" id="dmail">Đánh dấu đã gửi</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dmail','click',async()=>{cur.st='gui';logq('Gửi cho khách',$('#mto').value||'');closeDlg();await persist();render()})));
-  on('#qacc','click',async()=>{cur.st='kh';logq('Khách hàng chấp nhận');await persist();render()});
-  on('#qrej','click',async()=>{cur.st='tc';logq('Khách hàng từ chối');await persist();render()});
+  on('#qmail','click',()=>dialog(`<h2>Gửi báo giá cho khách</h2><p>Bản demo không gửi email thật. Ứng dụng chính thức sẽ gửi PDF đính kèm tới địa chỉ dưới đây và ghi vào lịch sử.</p><input id="mto" type="email" placeholder="Email khách hàng" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn p" id="dmail">Ghi nhận đã gửi</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dmail','click',async()=>{logq('Gửi email cho khách',$('#mto').value||'');closeDlg();await persist();render()})));
   on('#qgia','click',()=>{readForm();giaDialog()});
   on('#qdel','click',()=>dialog(`<h2>Xóa báo giá ${esc(cur.so)}?</h2><p>Báo giá và lịch sử của nó sẽ bị xóa vĩnh viễn.</p><div class="row"><button class="btn r" id="ddel">Xóa</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#ddel','click',async()=>{const id=cur.id;quotes=quotes.filter(x=>x.id!==id);cur=null;closeDlg();if(db){try{await db.collection('quotes').doc(id).delete()}catch(e){console.warn(e)}}LS.set('quotes',quotes);render()})));
   on('#qcopy','click',async()=>{const o=cur;newQuote(JSON.parse(JSON.stringify(o.lines)));cur.kh={...o.kh};cur.kv=o.kv;cur.move=o.move;cur.mau=o.mau||1;cur.khu=[...(o.khu||[])];cur.tieuDe=o.tieuDe||'';if(o.gia){cur.gia={...o.gia};cur.giaNguon=o.giaNguon}cur.so=o.so+'-SĐ';logq('Tạo bản sửa đổi','từ '+o.so);await persist();render()});
@@ -556,6 +554,28 @@ const TL_ND='- Hợp đồng được thanh lý khi bên A thanh toán hết s�
 const NT_ND='2) Nội dung nghiệm thu:\na. Về kỹ thuật, chất lượng:\n- Bên B đã thực hiện thí nghiệm tuân thủ theo các phương pháp tiêu chuẩn/quy chuẩn, quy trình thử nghiệm hiện hành; đảm bảo yêu cầu theo nội dung hợp đồng.\nb. Về khối lượng hoàn thành:\n- Bên B đã thực hiện thử nghiệm thiết bị hoàn thành nội dung khối lượng công việc và xuất biên bản thử nghiệm theo đúng các nội dung của hợp đồng (khối lượng hoàn thành có Phụ lục chi tiết kèm theo).\n- Hai bên thống nhất nghiệm thu khối lượng công việc hoàn thành theo đúng nội dung nêu trên.\n3) Về thực hiện các trách nhiệm khác của hai bên:\n- Trách nhiệm của bên B: cung cấp hóa đơn GTGT hợp lệ; bàn giao biên bản thử nghiệm/kiểm định vật tư, thiết bị.\n- Trách nhiệm của bên A: thanh toán đầy đủ giá trị cho bên B và nhận biên bản thử nghiệm/kiểm định vật tư, thiết bị điện do bên B bàn giao.\nBiên bản được làm thành 04 bản có giá trị như nhau, bên A giữ 02 bản, bên B giữ 02 bản./.';
 const D_TRANH_CHAP='Trong trường hợp xảy ra tranh chấp hợp đồng, hai bên sẽ cùng nhau thương lượng trên tinh thần hợp tác để giải quyết. Nếu không giải quyết được thì một trong các bên có quyền đưa ra Toà án có thẩm quyền tại '+CHAM+' đề nghị giải quyết. Quyết định của Toà án là quyết định cuối cùng, bắt buộc đối với cả hai bên.';
 const MAU_HD={
+ tonghop:{loai:'ngoai',ten:'Hợp đồng tổng hợp dùng chung: thí nghiệm, kiểm định, hiệu chỉnh, sửa chữa, bảo dưỡng VTTB điện',tieuDe:'HỢP ĐỒNG DỊCH VỤ<br>THÍ NGHIỆM, KIỂM ĐỊNH, SỬA CHỮA THIẾT BỊ ĐIỆN',phan:true,
+  nhanA:'I. BÊN GIAO THẦU (BÊN A)',nhanB:'II. BÊN NHẬN THẦU (BÊN B)',
+  canCu:x=>`- ${CC_LUAT.replace('\n','\n- ')}\n- Căn cứ Luật Điện lực số 61/2024/QH15 ngày 30/11/2024;\n- ${CC_TT02}\n- ${CC_TT05}\n- Căn cứ báo giá số {BÁO GIÁ} của Công ty Dịch vụ Điện lực miền Bắc;\n- Căn cứ nhu cầu của bên A và khả năng cung cấp dịch vụ của bên B.`,
+  dieu:[
+  ['Điều 1. Luật và ngôn ngữ áp dụng','1.1. Hợp đồng này chịu sự điều chỉnh của hệ thống pháp luật nước Cộng hoà xã hội chủ nghĩa Việt Nam.\n1.2. Ngôn ngữ sử dụng cho hợp đồng là tiếng Việt.'],
+  ['Điều 2. Nội dung, khối lượng và địa điểm thực hiện','2.1. Bên A giao cho bên B thực hiện dịch vụ thí nghiệm, kiểm định, hiệu chỉnh, sửa chữa, bảo dưỡng vật tư, thiết bị điện (gọi chung là "công việc") thuộc công trình: {CÔNG TRÌNH}.\n2.2. Danh mục, khối lượng, đơn giá chi tiết theo Phụ lục khối lượng và biểu giá kèm theo hợp đồng.\n2.3. Công việc có thể chia thành các giai đoạn: thí nghiệm, kiểm định trước lắp đặt (tại phòng thí nghiệm của bên B) và thí nghiệm sau lắp đặt (tại hiện trường); xử lý số liệu, lập và phát hành biên bản thí nghiệm, kiểm định, giấy chứng nhận kiểm định.\n2.4. Địa điểm thực hiện: '+CHAM+'\n2.5. Phạm vi không bao gồm (nếu có): thủ tục ra vào trạm; thủ tục cắt, đóng điện với đơn vị quản lý vận hành; nguồn điện phục vụ thi công; '+CHAM],
+  ['Điều 3. Thành phần hợp đồng','Các tài liệu sau là bộ phận không tách rời của hợp đồng, theo thứ tự ưu tiên:\n- Văn bản hợp đồng này và các phụ lục bổ sung (nếu có);\n- Phụ lục khối lượng và biểu giá hợp đồng;\n- Báo giá số {BÁO GIÁ} đã được bên A chấp thuận;\n- Giấy đề nghị thí nghiệm và hồ sơ kỹ thuật của thiết bị do bên A cung cấp.'],
+  ['Điều 4. Yêu cầu chất lượng, nghiệm thu và bàn giao','4.1. Công việc được thực hiện theo tiêu chuẩn, quy chuẩn kỹ thuật hiện hành, Thông tư số 02/2025/TT-BCT ngày 01/02/2025 và hướng dẫn của nhà sản xuất (nếu có); số liệu phải trung thực, khách quan, chính xác.\n4.2. Công việc được coi là hoàn thành khi bên B đã thực hiện đủ khối lượng và hai bên ký biên bản nghiệm thu khối lượng hoàn thành. Căn cứ nghiệm thu là các biên bản thí nghiệm, kiểm định và khối lượng thực tế.\n4.3. Trường hợp thiết bị không đạt yêu cầu kỹ thuật, bên B thông báo bằng văn bản cho bên A; bên A vẫn thanh toán chi phí cho hạng mục đã thực hiện.\n4.4. Bên B bàn giao cho bên A '+CHAM+' bộ biên bản thí nghiệm, kiểm định có đóng dấu sau khi bên A hoàn thành nghĩa vụ thanh toán.'],
+  ['Điều 5. Thời gian và tiến độ thực hiện','5.1. Thời gian thực hiện: từ ngày ký hợp đồng đến ngày '+CHAM+' hoặc theo tiến độ thi công công trình của bên A.\n5.2. Bên A thông báo cho bên B ít nhất 24 giờ trước thời điểm cần thực hiện để bên B bố trí nhân lực, máy móc, thiết bị.\n5.3. Thời gian phát hành biên bản thí nghiệm, kiểm định: không quá '+CHAM+' ngày làm việc kể từ khi hoàn thành công việc tại hiện trường hoặc phòng thí nghiệm.'],
+  ['Điều 6. Giá trị và loại hợp đồng','6.1. Giá trị hợp đồng:\n[GIÁ TRỊ HỢP ĐỒNG]\n6.2. Loại hợp đồng: hợp đồng theo đơn giá cố định{CHIẾT GIẢM}. Đơn giá được lập theo định mức dự toán ban hành kèm Thông tư số 05/2023/TT-BCT và đơn giá nhân công, máy, vật liệu tại địa phương thực hiện.\n6.3. Giá trị thanh toán cuối cùng là giá trị theo khối lượng thực tế hoàn thành được hai bên nghiệm thu, nhân với đơn giá trong phụ lục hợp đồng.\n6.4. Khối lượng phát sinh đã có đơn giá trong hợp đồng thì áp dụng đơn giá đó; chưa có đơn giá thì hai bên thoả thuận bằng phụ lục trên cơ sở định mức Thông tư số 05/2023/TT-BCT và đơn giá hiện hành. Giá trị thực hiện vượt quá 130% giá trị hợp đồng thì hai bên ký phụ lục điều chỉnh giá trị hợp đồng.\n6.5. Thuế GTGT áp dụng theo quy định của Nhà nước tại thời điểm xuất hoá đơn mà hai bên không phải ký phụ lục.'],
+  ['Điều 7. Tạm ứng, thanh toán và hồ sơ thanh toán','7.1. Tạm ứng: '+CHAM+' (ghi "Không" nếu không tạm ứng). Bên B xuất hoá đơn GTGT cho khoản tạm ứng theo quy định.\n7.2. Thanh toán: bên A thanh toán cho bên B 100% giá trị quyết toán (sau khi trừ khoản đã tạm ứng) trong thời hạn '+CHAM+' ngày kể từ ngày nhận đủ hồ sơ thanh toán hợp lệ.\n7.3. Hồ sơ thanh toán gồm: biên bản nghiệm thu khối lượng hoàn thành; bảng tổng hợp quyết toán; biên bản quyết toán và thanh lý hợp đồng; hoá đơn GTGT hợp lệ; đề nghị thanh toán của bên B.\n7.4. Hình thức thanh toán: chuyển khoản vào tài khoản của bên B; đồng tiền thanh toán: Việt Nam đồng. Khi chuyển tiền, bên A ghi rõ số hợp đồng.'],
+  ['Điều 8. Quyền và nghĩa vụ của bên A','- Cung cấp kịp thời hồ sơ, tài liệu kỹ thuật (chứng chỉ xuất xưởng, chứng nhận chất lượng, bản vẽ…) của vật tư, thiết bị.\n- Bàn giao thiết bị, mặt bằng, hiện trường đảm bảo an toàn; vận chuyển thiết bị cần thí nghiệm tại phòng thí nghiệm đến địa điểm của bên B (nếu có).\n- Cử cán bộ phối hợp, hướng dẫn, giám sát an toàn và cùng bên B xác nhận khối lượng hoàn thành.\n- Tạo điều kiện để bên B thực hiện công việc thuận lợi; cùng bên B giải quyết vướng mắc phát sinh.\n- Thanh toán đầy đủ, đúng hạn theo Điều 7.'],
+  ['Điều 9. Quyền và nghĩa vụ của bên B','- Bố trí nhân lực có chuyên môn, thiết bị thí nghiệm đã được kiểm định, hiệu chuẩn còn hiệu lực để thực hiện công việc.\n- Thực hiện công việc đúng khối lượng, tiến độ, chất lượng; tuyệt đối tuân thủ quy trình an toàn điện, chế độ phiếu công tác, phiếu thao tác; phân công người giám sát an toàn.\n- Chịu trách nhiệm về tính chính xác, khách quan của kết quả thí nghiệm, kiểm định.\n- Cùng bên A nghiệm thu khối lượng, lập hồ sơ quyết toán; xuất hoá đơn GTGT theo quy định.\n- Được tạm hoãn bàn giao biên bản gốc và xuất hoá đơn khi chưa đủ điều kiện nghiệm thu hoặc bên A chưa hoàn thành nghĩa vụ thanh toán.\n- Được thuê đơn vị có đủ năng lực thực hiện một phần công việc chuyên môn sau khi thông báo cho bên A, và chịu trách nhiệm về phần việc đó.'],
+  ['Điều 10. An toàn lao động, phòng chống cháy nổ và bảo vệ môi trường','- Mỗi bên chịu trách nhiệm về an toàn lao động đối với người và phương tiện của mình trong phạm vi công việc được giao.\n- Bên B trang bị đầy đủ bảo hộ lao động, dụng cụ an toàn; dừng công việc khi phát hiện nguy cơ mất an toàn và thông báo ngay cho bên A.\n- Hai bên tuân thủ quy định về phòng chống cháy nổ và bảo vệ môi trường; bên B thu dọn hiện trường sau khi hoàn thành.'],
+  ['Điều 11. Tạm ngừng và chấm dứt hợp đồng','11.1. Một bên được tạm ngừng thực hiện hợp đồng khi bên kia vi phạm nghĩa vụ, do bất khả kháng hoặc theo thoả thuận, nhưng phải thông báo bằng văn bản cho bên kia và cùng bàn bạc giải quyết.\n11.2. Một bên được chấm dứt hợp đồng khi bên kia vi phạm nghiêm trọng nghĩa vụ hợp đồng mà không khắc phục trong thời hạn hợp lý sau khi nhận được thông báo. Bên chấm dứt phải thông báo ngay cho bên kia; nếu không thông báo mà gây thiệt hại thì phải bồi thường.\n11.3. Khi chấm dứt hợp đồng, bên A thanh toán cho bên B giá trị công việc đã thực hiện được nghiệm thu.'],
+  ['Điều 12. Bất khả kháng','Sự kiện bất khả kháng là sự kiện khách quan, không thể lường trước và không thể khắc phục dù đã áp dụng mọi biện pháp cần thiết (thiên tai, hoả hoạn, dịch bệnh, chiến tranh, quyết định của cơ quan nhà nước có thẩm quyền…). Bên bị ảnh hưởng phải thông báo cho bên kia trong vòng 07 ngày kể từ khi xảy ra sự kiện và áp dụng biện pháp hạn chế thiệt hại. Thời gian thực hiện hợp đồng được kéo dài tương ứng với thời gian diễn ra sự kiện bất khả kháng.'],
+  ['Điều 13. Phạt vi phạm và bồi thường thiệt hại','13.1. Bên vi phạm nghĩa vụ hợp đồng chịu phạt '+CHAM+'% giá trị phần nghĩa vụ bị vi phạm (không vượt quá 8% theo Điều 301 Luật Thương mại) và bồi thường thiệt hại thực tế phát sinh.\n13.2. Trường hợp chậm thanh toán, bên A trả tiền lãi trên số tiền chậm trả theo Điều 306 Luật Thương mại.'],
+  ['Điều 14. Cam kết chống tham nhũng','Hai bên cam kết tuân thủ quy định của pháp luật về phòng, chống tham nhũng; không đưa, nhận bất kỳ khoản tiền hoặc vật có giá trị nào ngoài phạm vi hợp đồng cho cán bộ, nhân viên của bên kia. Khi phát hiện vi phạm, bên bị ảnh hưởng có quyền tạm dừng thanh toán và chấm dứt hợp đồng.'],
+  ['Điều 15. Bảo mật thông tin','Mỗi bên có trách nhiệm giữ bí mật nội dung hợp đồng, kết quả thí nghiệm, kiểm định và thông tin trao đổi giữa hai bên; không tiết lộ cho bên thứ ba trừ khi pháp luật hoặc cơ quan có thẩm quyền yêu cầu. Nghĩa vụ bảo mật tiếp tục có hiệu lực sau khi hợp đồng chấm dứt.'],
+  ['Điều 16. Giải quyết tranh chấp',D_TRANH_CHAP],
+  ['Điều 17. Quyết toán và thanh lý hợp đồng','17.1. Trong thời hạn 15 ngày kể từ ngày ký biên bản nghiệm thu khối lượng hoàn thành, bên B lập hồ sơ quyết toán gửi bên A.\n17.2. Hợp đồng được thanh lý bằng biên bản quyết toán và thanh lý sau khi hai bên hoàn thành các nghĩa vụ; nếu sau 30 ngày kể từ ngày bên A thanh toán đủ mà không có ý kiến khác, hợp đồng được coi là đã thanh lý.'],
+  ['Điều 18. Hiệu lực và điều khoản chung','18.1. Hợp đồng có hiệu lực kể từ ngày ký.\n18.2. Mọi sửa đổi, bổ sung hợp đồng phải được lập thành văn bản (phụ lục) có chữ ký của đại diện có thẩm quyền hai bên.\n18.3. Hợp đồng được lập thành 04 bản có giá trị pháp lý như nhau, bên A giữ 02 bản, bên B giữ 02 bản./.']]},
  bm09:{loai:'ngoai',ten:'Hợp đồng thí nghiệm, kiểm định VTTB điện (mẫu BM.09/QT.KD.43)',tieuDe:'HỢP ĐỒNG THÍ NGHIỆM, KIỂM ĐỊNH VTTB ĐIỆN',bm:'BM.09/QT.KD.43',phan:true,
   nhanA:'1. Đại diện bên A',nhanB:'2. Bên B',kyB:'TUQ. GIÁM ĐỐC CÔNG TY',
   canCu:x=>`${CC_LUAT}\nCăn cứ Văn bản số ${CHAM} của ${CHAM} về việc công bố đơn giá nhân công xây dựng trên địa bàn tỉnh ${CHAM};\nCăn cứ Văn bản số ${CHAM} của Công ty Dịch vụ Điện lực miền Bắc về việc hướng dẫn lập dự toán đơn giá loại hình thí nghiệm vật tư, thiết bị;\nCăn cứ báo giá số {BÁO GIÁ} của Công ty Dịch vụ Điện lực miền Bắc;`,
@@ -629,7 +649,7 @@ function chuanHD(c){ // nâng cấp hợp đồng lưu theo bản cũ
   c.tl0??=P.tl;c.ck??=0;c.diaDanh??='';c.dcDonViB??='';c.tlnd??=TL_ND;c.loai=MAU_HD[c.mau].loai;
   return c;
 }
-function taoHD(x,mau='bm09'){
+function taoHD(x,mau='tonghop'){
   const kv=x.kv,M=MAU_HD[mau],lines=x.lines.map(l=>{const n=l.c&&byCode(l.c);const p=n?price(n,kv,x.gia):null;const h=l.hs||1;
     return {c:l.c||'',ten:l.ghi||l.n,u:l.u||'',sl:+l.sl||0,dg:l.dg,slth:+l.sl||0,bb:'',nhom:'',gc:'',vl:p?p.VL*h:0,nc:p?p.NC*h:0,m:p?p.M*h:0}});
   const c={id:'h'+Date.now(),mau,loai:M.loai,so:'',ngay:'',diaDanh:'',diaDiemKy:'',congTrinh:x.tieuDe||'',quoteId:x.id,quoteSo:x.so,kv,
@@ -786,18 +806,18 @@ function docTL(c){const h=tienHD(c,false),q=tienHD(c,true),da=+c.tl.daTT||0,con=
 const DOCS={bia:['Bìa hồ sơ',docBia],hd:['Hợp đồng',docHD],pl:['Phụ lục biểu giá',docPL],dt:['Phụ lục dự toán',docDT],nt:['Biên bản nghiệm thu',docNT],qt:['Bảng quyết toán',docQT],tl:['Quyết toán và thanh lý',docTL]};
 
 function chonMau(x){
-  const nhom=Object.entries(LOAI_HD).map(([lo,ten])=>`<h3>${ten}</h3>${Object.entries(MAU_HD).filter(([,m])=>m.loai===lo).map(([k,m],i)=>`<label class="mau"><input type="radio" name="mauhd" value="${k}"${k==='bm09'?' checked':''}> ${esc(m.ten)}</label>`).join('')}`).join('');
+  const nhom=Object.entries(LOAI_HD).map(([lo,ten])=>`<h3>${ten}</h3>${Object.entries(MAU_HD).filter(([,m])=>m.loai===lo).map(([k,m],i)=>`<label class="mau"><input type="radio" name="mauhd" value="${k}"${k==='tonghop'?' checked':''}> ${esc(m.ten)}</label>`).join('')}`).join('');
   dialog(`<h2>Lập hợp đồng từ báo giá ${esc(x.so)}</h2><p class="mut">Chọn mẫu hợp đồng. Thông tin riêng của từng bên (người đại diện, tài khoản, mã số thuế…) để trống để bạn điền theo từng hợp đồng.</p>${nhom}<div class="row" style="margin-top:12px"><button class="btn p" id="dmau">Lập hợp đồng</button><button class="btn" data-x>Huỷ</button></div>`);
-  setTimeout(()=>{const b=$('#dmau');if(b)b.onclick=async()=>{const k=(document.querySelector('[name=mauhd]:checked')||{}).value||'bm09';closeDlg();if(cur&&x===cur){cur=null}
+  setTimeout(()=>{const b=$('#dmau');if(b)b.onclick=async()=>{const k=(document.querySelector('[name=mauhd]:checked')||{}).value||'tonghop';closeDlg();if(cur&&x===cur){cur=null}
     const c=taoHD(x,k);hds.push(c);curHD=c;hdDoc='hd';await luuHD(c);if(view!=='hd')setView('hd');else render()}});
 }
 function vHD(){
   if(curHD)return vHDct();
   const L=hds.filter(c=>role!=='kh'||c.st!=='nhap').sort((a,b)=>b.ts-a.ts);
-  const nguon=quotes.filter(x=>['gui','kh'].includes(x.st));
-  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Hợp đồng</h2><p class="mut">${L.length} hợp đồng · lập từ báo giá đã gửi khách hoặc khách đã chấp nhận</p></div>
+  const nguon=quotes.filter(x=>x.st==='duyet');
+  return `<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Hợp đồng</h2><p class="mut">${L.length} hợp đồng · lập từ báo giá đã duyệt</p></div>
   ${canEdit()?`<div class="row"><select id="hdq"><option value="">Chọn báo giá để lập hợp đồng</option>${nguon.map(x=>`<option value="${esc(x.id)}">${esc(x.so)} · ${esc(x.kh.ten||'')} · ${fm(tot(x).sau)} đ</option>`).join('')}</select><button class="btn p" id="hdnew">Lập hợp đồng</button></div>`:''}</div>
-  ${canEdit()&&!nguon.length?'<p class="mut">Chưa có báo giá nào ở trạng thái "Đã gửi khách" hoặc "Khách chấp nhận".</p>':''}
+  ${canEdit()&&!nguon.length?'<p class="mut">Chưa có báo giá nào đã duyệt.</p>':''}
   <div class="scroll"><table class="stack"><thead><tr><th>Số hợp đồng</th><th>Bên A</th><th>Công trình</th><th>Loại</th><th class="n">Giá trị sau thuế</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
   ${L.map(c=>`<tr data-hd="${esc(c.id)}" style="cursor:pointer"><td><b>${c.so?esc(c.so):'<span class="mut">Chưa có số</span>'}</b><div class="mut">Từ báo giá ${esc(c.quoteSo)}</div></td><td>${esc(c.a.ten)}</td><td>${esc(c.congTrinh)}</td><td>${LOAI_HD[c.loai]}</td><td class="n">${fm(tienHD(c,false).sau)}</td><td><span class="tag ${HST[c.st][1]}">${HST[c.st][0]}</span></td><td class="mut">${new Date(c.ts).toLocaleString('vi-VN')}</td></tr>`).join('')||'<tr><td colspan="7" class="mut">Chưa có hợp đồng.</td></tr>'}
   </tbody></table></div></section>`;
@@ -825,7 +845,7 @@ function vHDct(){
    <h3>Căn cứ</h3>${oHD('Mỗi dòng một căn cứ','canCu','',{ta:7})}
    <h3>Điều khoản</h3><p class="mut">Sửa tiêu đề, nội dung, đổi thứ tự hoặc bỏ từng điều. Khi in, {CÔNG TRÌNH}, {GIÁ TRỊ SAU THUẾ}, {BẰNG CHỮ}, {VAT}, {CHIẾT GIẢM} tự điền theo hợp đồng; dòng [GIÁ TRỊ HỢP ĐỒNG] hoặc [BẢNG GIÁ] chèn bảng giá trị.</p>
    ${c.dieu.map((d,i)=>`<div class="dk"><div class="row" style="justify-content:space-between;gap:6px"><input data-dk="${i}" data-f="t" value="${esc(d.t)}" ${ed?'':'disabled'} style="flex:1;font-weight:600">${nut(i,c.dieu.length)}</div><textarea data-dk="${i}" data-f="nd" rows="${Math.min(10,Math.max(2,Math.ceil(d.nd.length/90)))}" ${ed?'':'disabled'}>${esc(d.nd)}</textarea></div>`).join('')}
-   ${ed?'<button class="btn" id="dkadd">+ Thêm điều</button>':''}
+   ${ed?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" id="dkadd">+ Thêm điều</button><select id="dkins" style="max-width:340px"><option value="">Chèn điều từ mẫu khác…</option>${Object.entries(MAU_HD).filter(([k])=>k!==c.mau).map(([k,m])=>`<optgroup label="${esc(m.ten)}">${m.dieu.map(([t],j)=>`<option value="${k}|${j}">${esc(t)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" id="dkso">Đánh số lại các điều</button></div>`:''}
    <h3>Hạng mục, nghiệm thu khối lượng</h3><p class="mut">"Nhóm" để chia bảng thành các phần, ví dụ: Thí nghiệm trước lắp đặt; Thí nghiệm sau lắp đặt (tại hiện trường).</p>
    <div class="scroll"><table><thead><tr><th>Hạng mục</th><th>Nhóm</th><th class="n">SL HĐ</th><th class="n">SL thực hiện</th><th>Số biên bản TN</th><th>Ghi chú</th></tr></thead><tbody>
    ${c.lines.map((l,i)=>`<tr><td>${esc(l.ten)}<div class="mut">${esc(l.u)} · ${fm(dgHD(c,l))} đ</div></td><td>${ed?`<input data-hl="${i}" data-k="nhom" value="${esc(l.nhom||'')}" style="width:130px">`:esc(l.nhom)}</td><td class="n">${fq(l.sl)}</td><td class="n">${ed?`<input data-hl="${i}" data-k="slth" type="number" min="0" step="any" value="${l.slth}" style="width:70px">`:fq(l.slth)}</td><td>${ed?`<input data-hl="${i}" data-k="bb" value="${esc(l.bb||'')}" placeholder="…/BBTN" style="width:100px">`:esc(l.bb)}</td><td>${ed?`<input data-hl="${i}" data-k="gc" value="${esc(l.gc||'')}" style="width:90px">`:esc(l.gc)}</td></tr>`).join('')}
@@ -863,7 +883,7 @@ function docFormHD(){if(!suaHD())return;document.querySelectorAll('[data-h]').fo
 function bindHD(){
   const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};
   document.querySelectorAll('[data-hd]').forEach(r=>r.onclick=()=>{curHD=chuanHD(hds.find(c=>c.id===r.dataset.hd));hdDoc='hd';render()});
-  on('#hdnew','click',()=>{const x=quotes.find(q=>q.id===$('#hdq').value);if(!x){dialog('<h2>Chọn báo giá</h2><p>Chọn một báo giá đã gửi khách hoặc khách đã chấp nhận để lập hợp đồng.</p><button class="btn" data-x>Đóng</button>');return}chonMau(x)});
+  on('#hdnew','click',()=>{const x=quotes.find(q=>q.id===$('#hdq').value);if(!x){dialog('<h2>Chọn báo giá</h2><p>Chọn một báo giá đã duyệt để lập hợp đồng.</p><button class="btn" data-x>Đóng</button>');return}chonMau(x)});
   on('#hdclose','click',()=>{docFormHD();curHD=null;render()});
   const ve=()=>{$('#hdsheet').innerHTML=DOCS[hdDoc][1](curHD)};
   document.querySelectorAll('[data-h],[data-dk]').forEach(i=>i.onchange=()=>{docFormHD();ve()});
@@ -871,6 +891,8 @@ function bindHD(){
   document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{docFormHD();hdDoc=b.dataset.doc;render()});
   document.querySelectorAll('[data-dkm]').forEach(b=>b.onclick=()=>{docFormHD();const i=+b.dataset.dkm,j=i+(+b.dataset.d),D=curHD.dieu;[D[i],D[j]]=[D[j],D[i]];render()});
   document.querySelectorAll('[data-dkx]').forEach(b=>b.onclick=()=>{docFormHD();curHD.dieu.splice(+b.dataset.dkx,1);render()});
+  on('#dkins','change',e=>{const v=e.target.value;if(!v)return;docFormHD();const [k,j]=v.split('|');const [t,nd]=MAU_HD[k].dieu[+j];curHD.dieu.push({t:`Điều ${curHD.dieu.length+1}. `+t.replace(/^\s*Điều\s*\d+\s*[.:]?\s*/i,''),nd});curHD.log.push({t:Date.now(),who:ROLE[role],what:'Chèn điều khoản',note:t+' · '+MAU_HD[k].ten});render()});
+  on('#dkso','click',()=>{docFormHD();curHD.dieu.forEach((d,i)=>{d.t=`Điều ${i+1}. `+d.t.replace(/^\s*Điều\s*\d+\s*[.:]?\s*/i,'')});render()});
   on('#dkadd','click',()=>{docFormHD();curHD.dieu.push({t:`Điều ${curHD.dieu.length+1}. `,nd:''});render()});
   on('#hdmau','change',e=>{const k=e.target.value;dialog(`<h2>Đổi mẫu hợp đồng?</h2><p>Căn cứ và điều khoản sẽ được thay bằng nội dung của mẫu "${esc(MAU_HD[k].ten)}". Thông tin hai bên, hạng mục và nghiệm thu giữ nguyên.</p><div class="row"><button class="btn p" id="dmau2">Đổi mẫu</button><button class="btn" data-x id="dmau0">Huỷ</button></div>`);
     setTimeout(()=>{on('#dmau0','click',()=>render());on('#dmau2','click',()=>{docFormHD();const c=curHD,M=MAU_HD[k],x=quotes.find(q=>q.id===c.quoteId)||{so:c.quoteSo};
@@ -893,7 +915,7 @@ fetch('data.json').then(r=>r.json()).then(j=>{D=j;sel='EA.21110';render()}).catc
 (async()=>{
   try{dl=await claude.use('downloads')}catch(e){}
   try{const d=await claude.use('db');if(!d)return;db=d;
-        db.collection('quotes').onSnapshot(s=>{const keep=cur&&editable()?cur.id:null;quotes=s.docs.map(d=>structuredClone(d.data()));if(keep){const f=quotes.findIndex(x=>x.id===keep);if(f>=0)quotes[f]=cur;else quotes.push(cur)}else if(cur){cur=quotes.find(x=>x.id===cur.id)||cur}render()});
+        db.collection('quotes').onSnapshot(s=>{const keep=cur&&editable()?cur.id:null;quotes=s.docs.map(d=>chuanBG(structuredClone(d.data())));if(keep){const f=quotes.findIndex(x=>x.id===keep);if(f>=0)quotes[f]=cur;else quotes.push(cur)}else if(cur){cur=quotes.find(x=>x.id===cur.id)||cur}render()});
     db.collection('custs').onSnapshot(s=>{custs=s.docs.map(d=>structuredClone(d.data()));if(view==='kh')render()});
     db.collection('contracts').onSnapshot(s=>{const keep=curHD&&suaHD()?curHD.id:null;hds=s.docs.map(d=>chuanHD(structuredClone(d.data())));if(keep){const f=hds.findIndex(c=>c.id===keep);if(f>=0)hds[f]=curHD;else hds.push(curHD)}else if(curHD){curHD=hds.find(c=>c.id===curHD.id)||null}if(view==='hd'&&!keep)render()});
     db.collection('tpls').onSnapshot(s=>{tpls=s.docs.map(d=>structuredClone(d.data()));if(view==='kh')render()});
