@@ -48,7 +48,7 @@ header nav button{flex:0 0 auto}
 nav[hidden]{display:none!important}
 .ck{display:flex;gap:6px;align-items:center;font-weight:600}.ck input{min-height:auto;width:18px;height:18px}
 .top{max-width:1240px;margin:auto;display:flex;gap:16px;align-items:center;padding:10px max(3vw,14px);flex-wrap:wrap}
-.top img{height:84px;background:#fff;border-radius:8px;padding:6px 10px}
+.top img{height:116px;background:#fff;border-radius:10px;padding:4px 10px}
 @media(max-width:640px){.top img{height:64px}}
 .top h1{font-size:19px;margin:0;font-weight:700;flex:1;line-height:1.2}
 .top h1 small{display:block;font-weight:400;font-size:12.5px;opacity:.8}
@@ -89,12 +89,12 @@ tr.tot td{font-weight:700}
 .sheet{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:28px 30px;font-size:13.5px}
 .sheet table{font-size:13px}.sheet th{background:#eef3fa;color:#123}.sheet td,.sheet th{border:1px solid #9aa8bb}
 .sh-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border-bottom:2px solid #0b4ea2;padding-bottom:10px}
-.sh-head img{height:76px}
+.sh-head img{height:92px}
 .sheet.m2 table{font-size:11px}.sheet.m2 td,.sheet.m2 th{padding:4px 5px}.sheet.m2 th{white-space:pre-line;text-align:center}.sheet.m2 td.w{white-space:pre-line}
 .mau{display:block;width:100%;text-align:left;margin:8px 0;padding:12px}.mau b{display:block}
 .hdoc{font-family:'Times New Roman',Times,serif;font-size:14px;line-height:1.45}.hdoc p{margin:3px 0;text-align:justify}.hdoc h1{font-size:17px;text-align:center;margin:12px 0 4px}.hdoc h2{font-size:15px;text-align:center;margin:12px 0 4px}.hdoc h3{font-size:14.5px;margin:10px 0 2px}.hdoc .c{text-align:center}.hdoc .i p{font-style:italic}.hdoc .qh{text-align:center}.hdoc table{font-size:13px}.hdoc table.gt td,.hdoc table.ky td,.hdoc table.dau2 td{border:0}.hdoc table.gt{width:auto}.hdoc table.ky{margin-top:14px}.hdoc table.ky td,.hdoc table.dau2 td{text-align:center;width:50%;vertical-align:top}.hdoc .cho{height:70px}.hdoc .mut2{font-size:12px;font-style:italic;color:#444}.hdoc .pb{page-break-before:always;border-top:1px dashed #bbb;margin:16px 0}.hdoc .bm{text-align:right;font-size:12px}.hdoc h1.to{font-size:30px;margin:30px 0 8px}.hdoc table.nho{font-size:10.5px}.hdoc .m{text-align:right}.hdoc table.nho td,.hdoc table.nho th{padding:2px 3px}.hdoc tr.nh td{background:#f4f6fa}.dk{margin:6px 0 10px}.dk textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;margin-top:4px;resize:vertical}label.mau{display:block;padding:6px 0;cursor:pointer}.btn.sm{padding:2px 8px;font-size:12px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.fl{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut,#556)}.fl.w{grid-column:1/-1}.fl input,.fl textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px}.fl textarea{margin-bottom:8px;resize:vertical}
-.sh-title{text-align:center;font-size:19px;font-weight:700;margin:14px 0 2px;color:#0b4ea2}
+.sh-title{text-align:center;font-size:28.5px;font-weight:700;margin:14px 0 2px;color:#0b4ea2}
 .log{font-size:13px;border-left:3px solid var(--line);padding-left:10px}
 .log div{margin:6px 0}
 .pill{display:flex;gap:6px;flex-wrap:wrap}
@@ -135,10 +135,10 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fm=n=>Math.round(n||0).toLocaleString('vi-VN');
 const fq=n=>(+n).toLocaleString('vi-VN',{maximumFractionDigits:4});
 const CH={EA:'I. Máy phát, động cơ, máy biến áp lực',EB:'II. Khí cụ điện, trang bị điện',EC:'III. Chống sét van, tiếp đất',ED:'IV. Rơ le bảo vệ, tự động',EE:'V. Thiết bị đo lường điện',EF:'VI. Thiết bị đo lường nhiệt',EG:'VII. Mạch điều khiển, đo lường, bảo vệ, tín hiệu',EH:'VIII. Mẫu hóa',EI:'IX. Tổ hợp phục vụ thí nghiệm'};
-const ST={nhap:['Nháp','s-nhap'],cho:['Chờ duyệt','s-cho'],duyet:['Đã duyệt','s-duyet'],tra:['Trả lại','s-tra']};
+const ST={nhap:['Nháp','s-nhap'],cho:['Chờ duyệt','s-cho'],cho2:['Chờ Admin 1 duyệt','s-gui'],duyet:['Đã duyệt','s-duyet'],tra:['Trả lại','s-tra']};
 const DK_BG=()=>[
  {t:'Địa điểm, thời gian thi công:',nd:'3.1. Địa điểm thi công: {ĐỊA ĐIỂM}\n3.2. Thời gian thi công: Theo thỏa thuận và thông báo của khách hàng trước 10 ngày làm việc.\n3.3. Giao hàng trong vòng 15 ngày sau khi bên B nhận được thanh toán, tại kho bên A.'},
- {t:'Điều khoản thanh toán:',nd:'4.1. Tạm ứng: 30% tổng giá trị báo giá sau khi ký hợp đồng và trước khi triển khai thi công.\n4.2. Thanh toán lần 2: Bên A có trách nhiệm thanh toán 100% tổng giá trị Hợp đồng trong vòng 30 ngày tính từ khi bên B hoàn thành công việc, nghiệm thu và bàn giao hóa đơn tài chính.'},
+ {t:'Điều khoản thanh toán:',nd:'4.1. Tạm ứng: 30% tổng giá trị báo giá sau khi ký hợp đồng và trước khi triển khai thi công.\n4.2. Thanh toán lần 2: Bên A có trách nhiệm thanh toán phần còn lại trong vòng 30 ngày tính từ khi bên B hoàn thành công việc, nghiệm thu và bàn giao hóa đơn tài chính.'},
  {t:'Phạm vi công việc và báo giá:',nd:'- Thực hiện cung cấp, thiết kế, lắp đặt, thí nghiệm, ngay sau khi bên A có thông báo cắt điện.\n- Không bao gồm chi phí nghiệm thu, thao tác đóng cắt điện với các bên liên quan.'},
  {t:'Hiệu lực báo giá:',nd:'30 ngày kể từ ngày báo giá.'}];
 const KY_CD='KT. GIÁM ĐỐC\nPHÓ GIÁM ĐỐC';
@@ -315,7 +315,7 @@ function vQuote(){
   const x=cur,t=tot(x),ed=editable();
   const act=[];
   if(ed){act.push('<button class="btn" id="qsave">Lưu nháp</button>','<button class="btn p" id="qsend">Gửi duyệt</button>')}
-  if(canDuyet(x)&&x.st==='cho')act.push('<button class="btn p" id="qok">Duyệt</button>','<button class="btn r" id="qback">Trả lại</button>');
+  if(canDuyet(x)&&(x.st==='cho'||(x.st==='cho2'&&isA1())))act.push(`<button class="btn p" id="qok">${isA1()||x.st==='cho2'?'Duyệt':'Duyệt (chuyển Admin 1)'}</button>`,'<button class="btn r" id="qback">Trả lại</button>');
   if(canEdit()&&x.st==='duyet')act.push('<button class="btn" id="qmail">Gửi email cho khách</button>');
   if(canEdit()&&!ed)act.push('<button class="btn" id="qcopy">Tạo bản sửa đổi</button>');
   if(canEdit()&&x.st==='duyet')act.push('<button class="btn p" id="qhd">Lập hợp đồng</button>');
@@ -353,7 +353,7 @@ function vQuote(){
    <p class="note">Hệ số: nhập theo ghi chú của định mức (ví dụ pha thứ 2 trở đi × 0,8; MBA 2 cuộn dây × 0,8; thí nghiệm đồng thời × 0,9).</p>
    <h3>Chi phí chung, thu nhập chịu thuế tính trước, thuế GTGT</h3>
    <div class="row">${[['cpc','Chi phí chung (% NC)'],['tl','TN chịu thuế tính trước (%)'],['vat','Thuế GTGT (%)']].map(([k,l])=>`<label class="fl" style="flex:1 1 150px">${l}<input id="p${k}" type="number" step="any" min="0" value="${qp(x,k)}" ${ed?'':'disabled'}></label>`).join('')}</div>
-   <p class="note">Áp dụng riêng cho báo giá này; mặc định lấy theo bảng đơn giá chung (${P.cpc}% · ${P.tl}% · ${P.vat}%). Đổi chi phí chung hoặc TNCT sẽ tính lại đơn giá các hạng mục theo định mức.</p>
+   <p class="note">Áp dụng riêng cho báo giá này; mặc định lấy theo bảng đơn giá chung (${P.cpc}% · ${P.tl}% · ${P.vat}%). Đổi chi phí chung hoặc TNCT sẽ tính lại đơn giá các hạng mục theo định mức. <b>Việc điều chỉnh các tỉ lệ chi phí chung, thuế suất là do đơn vị tự quyết định để thương thảo với khách hàng, mục tiêu đảm bảo cạnh tranh thu hút khách hàng, đồng thời đảm bảo về tiền lương, chi phí cho đơn vị và lợi nhuận do công ty quy định.</b></p>
    <h3>Đơn giá riêng của báo giá này</h3>
    <p class="mut">${x.gia?`Đang dùng đơn giá riêng: ${Object.keys(x.gia).length} tài nguyên${x.giaNguon?' · '+esc(x.giaNguon):''}.`:`Đang dùng bảng đơn giá chung, khu vực ${x.kv+1}.`}</p>
    <div class="row"><button class="btn" id="qgia">${ed?'Mở đơn giá riêng':'Xem đơn giá riêng'}</button></div>
@@ -518,7 +518,7 @@ const XF={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEF3FA'}};
 const XFONT='Times New Roman';
 // Kẻ khung cho mọi ô trong vùng đã gộp: ô phụ cần style riêng, nếu không Excel chỉ vẽ một phần đường viền
 function khungGop(ws,r1,c1,r2,c2){for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){if(r===r1&&c===c1)continue;ws.getCell(r,c).style={border:XV}}}
-async function themLogo(wb,ws,cao){try{const r=await fetch('logo.png');const buf=await r.arrayBuffer();const id=wb.addImage({buffer:buf,extension:'png'});ws.addImage(id,{tl:{col:0,row:0},ext:{width:Math.round(cao*1110/330),height:cao}})}catch(e){}}
+async function themLogo(wb,ws,cao){try{const r=await fetch('logo.png');const buf=await r.arrayBuffer();const id=wb.addImage({buffer:buf,extension:'png'});ws.addImage(id,{tl:{col:0,row:0},ext:{width:Math.round(cao*314/203),height:cao}})}catch(e){}}
 function xDong(ws,r,c1,c2,v,st={}){ws.mergeCells(r,c1,r,c2);const c=ws.getCell(r,c1);c.value=v;c.font={name:XFONT,size:12,...(st.font||{})};c.alignment={vertical:'middle',wrapText:true,...(st.al||{})};return c}
 async function luuXlsx(wb,ten){const buf=await wb.xlsx.writeBuffer();await give(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),ten)}
 async function exportXlsx(){
@@ -528,10 +528,10 @@ async function exportXlsx(){
   ws.columns=[{width:6.7},{width:37},{width:11},{width:12},{width:9},{width:15},{width:18}];
   const d=(v,o='……')=>v&&String(v).trim()?String(v):o;
   const cao=(txt,w=108)=>Math.max(18,16*Math.ceil(String(txt).length/w));
-  await themLogo(wb,ws,58);
+  await themLogo(wb,ws,96);
   let r=1;const dau=[['TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC',{size:11}],['CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC',{bold:true,size:12}],...(xn?[[u.ten.toUpperCase(),{bold:true,size:12}]]:[]),['Đ/c: '+(u.dc||NPSC_DC),{size:11}],[`Tel: ${d(u.tel)}      Email: ${d(u.email)}`,{size:11}]];
   for(const [v,f] of dau){xDong(ws,r,3,7,v,{font:f,al:{horizontal:'center'}});ws.getRow(r).height=19;r++}
-  r++;xDong(ws,r,1,7,'BÁO GIÁ',{font:{bold:true,size:16},al:{horizontal:'center'}});ws.getRow(r).height=24;r++;
+  r++;xDong(ws,r,1,7,'BÁO GIÁ',{font:{bold:true,size:24},al:{horizontal:'center'}});ws.getRow(r).height=34;r++;
   xDong(ws,r,1,7,'Số: '+x.so,{al:{horizontal:'center'}});r++;
   xDong(ws,r,1,7,ngayVN(x),{font:{italic:true},al:{horizontal:'right'}});r++;
   const hai=(a,b,bA)=>{const c=xDong(ws,r,1,3,a);if(bA)c.value={richText:[{text:bA[0],font:{name:XFONT,size:12}},{text:bA[1],font:{name:XFONT,size:12,bold:true}}]};xDong(ws,r,4,7,b);ws.getRow(r).height=Math.max(cao(a,48),cao(b,52));r++};
@@ -581,12 +581,12 @@ async function exportXlsx2(){
   const E=await excelJS(),x=cur,t=tot(x),kh=x.khu||[],n=7+kh.length,d=soNgay(x),wb=new E.Workbook();
   const ws=wb.addWorksheet('Bang TH Gia',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.3,footer:.3}}});
   ws.columns=[{width:6},{width:44},{width:13},{width:10},{width:13},...kh.map(()=>({width:10})),{width:15},{width:17}];
-  await themLogo(wb,ws,50);
+  await themLogo(wb,ws,80);
   xDong(ws,1,3,n,'TỔNG CÔNG TY ĐIỆN LỰC MIỀN BẮC',{font:{size:11}});
   xDong(ws,2,3,n,'CÔNG TY DỊCH VỤ ĐIỆN LỰC MIỀN BẮC',{font:{bold:true,size:13,color:{argb:'FF0B3A7A'}}});
   xDong(ws,3,3,n,'Đ/c: Số 2 Khu VP1 - Bán đảo Linh Đàm - P. Hoàng Liệt - TP. Hà Nội',{font:{size:11}});
   [1,2,3].forEach(r=>ws.getRow(r).height=19);
-  xDong(ws,5,1,n,'BÁO GIÁ / 报价',{font:{bold:true,size:15,color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});ws.getRow(5).height=24;
+  xDong(ws,5,1,n,'BÁO GIÁ / 报价',{font:{bold:true,size:22,color:{argb:'FF0B4EA2'}},al:{horizontal:'center'}});ws.getRow(5).height=32;
   xDong(ws,6,1,n,'Số: '+x.so,{al:{horizontal:'center'}});
   let r=7;if(x.tieuDe){xDong(ws,r,1,n,x.tieuDe,{font:{bold:true},al:{horizontal:'center'}});ws.getRow(r).height=30;r++}
   xDong(ws,r,1,n,'Khách hàng / 客户: '+(x.kh.ten||'…')+(x.kh.dc?' · '+x.kh.dc:''));r+=2;
@@ -714,7 +714,7 @@ function bind(){
   on('#addb','click',addFn);on('#addq','keydown',e=>{if(e.key==='Enter')addFn()});
   on('#qsave','click',async()=>{readForm();logq('Lưu nháp');await persist();render()});
   on('#qsend','click',async()=>{readForm();if(!cur.kh.ten||!cur.lines.length){dialog('<h2>Chưa đủ thông tin</h2><p>Cần tên khách hàng và ít nhất 1 hạng mục.</p><button class="btn" data-x>Đóng</button>');return}cur.st='cho';logq('Gửi duyệt');await persist();render()});
-  on('#qok','click',async()=>{cur.st='duyet';logq('Duyệt báo giá');await persist();render()});
+  on('#qok','click',async()=>{if(isA1()){cur.st='duyet';logq('Admin 1 duyệt báo giá')}else{cur.st='cho2';logq('Admin đơn vị duyệt, chuyển Admin 1 duyệt')}await persist();render()});
   on('#qback','click',()=>dialog(`<h2>Trả lại báo giá</h2><textarea id="why" rows="3" style="width:100%" placeholder="Lý do (bắt buộc)"></textarea><div class="row" style="margin-top:10px"><button class="btn r" id="dback">Trả lại</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dback','click',async()=>{const w=$('#why').value.trim();if(!w)return;cur.st='tra';logq('Trả lại',w);closeDlg();await persist();render()})));
   on('#qmail','click',()=>dialog(`<h2>Gửi báo giá cho khách</h2><p>Bản demo không gửi email thật. Ứng dụng chính thức sẽ gửi PDF đính kèm tới địa chỉ dưới đây và ghi vào lịch sử.</p><input id="mto" type="email" placeholder="Email khách hàng" style="width:100%"><div class="row" style="margin-top:10px"><button class="btn p" id="dmail">Ghi nhận đã gửi</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dmail','click',async()=>{logq('Gửi email cho khách',$('#mto').value||'');closeDlg();await persist();render()})));
   on('#qgia','click',()=>{readForm();giaDialog()});
@@ -894,6 +894,8 @@ const MAU_HD={
 let hds=[], curHD=null, hdDoc='hd';
 const benTrong=()=>({ten:'',dc:'',dcGD:'',dd:'',cv:'',uq:'',tk:'',tenTk:'',nh:'',mst:'',dt:'',email:'',kyCd:''});
 const dieuMau=k=>MAU_HD[k].dieu.map(([t,nd])=>({t,nd}));
+const canCuCo=mau=>(P.canCuCo&&P.canCuCo[mau]!=null)?P.canCuCo[mau]:MAU_HD[mau].canCu({});
+const canCuDu=c=>[canCuCo(c.mau),c.canCuThem||''].filter(t=>t.trim()).join('\n');
 function chuanHD(c){ // nâng cấp hợp đồng lưu theo bản cũ
   if(!c.mau){c.mau='tn';const o=c.dieu||{};const m=dieuMau('tn');
     if(o.d1)m[0].nd=o.d1;if(o.d2)m[1].nd=o.d2;if(o.d3)m[2].nd=o.d3;if(o.d4)m[3].nd=o.d4;if(o.d6)m[6].nd=o.d6;
@@ -901,7 +903,7 @@ function chuanHD(c){ // nâng cấp hợp đồng lưu theo bản cũ
   c.a={...benTrong(),...c.a};c.b={...benTrong(),...c.b};
   c.nt={so:'',ngay:'',diaDiem:'',bd:'',kt:'',tpA:'',tpB:'',nd:NT_ND,...c.nt};c.tl={so:'',ngay:'',daTT:0,...c.tl};
   c.lines.forEach(l=>{l.nhom??='';l.gc??=''});
-  c.tl0??=P.tl;c.ck??=0;c.diaDanh??='';c.dcDonViB??='';c.tlnd??=TL_ND;c.loai=MAU_HD[c.mau].loai;
+  c.canCuThem??='';c.tl0??=P.tl;c.ck??=0;c.diaDanh??='';c.dcDonViB??='';c.tlnd??=TL_ND;c.loai=MAU_HD[c.mau].loai;
   return c;
 }
 function taoHD(x,mau='tonghop'){
@@ -911,7 +913,7 @@ function taoHD(x,mau='tonghop'){
     if(tq.ck)lines.push({c:'',ten:(x.ck.g||'Chiết khấu')+(x.ck.loai==='%'?` (${x.ck.v}%)`:''),u:'đồng',sl:1,dg:-tq.ck,slth:1,bb:'',nhom:'Chiết khấu',gc:'',vl:0,nc:0,m:0})}
   const c={id:'h'+Date.now(),dv:x.dv||'pkd',mau,loai:M.loai,so:'',ngay:'',diaDanh:'',diaDiemKy:'',congTrinh:x.ct||x.tieuDe||'',quoteId:x.id,quoteSo:x.so,kv,
     a:{...benTrong(),ten:x.kh.ten||'',dc:x.kh.dc||'',mst:x.kh.mst||'',kyCd:M.kyA||''},b:{...benTrong(),ten:BEN_B_TEN,dc:BEN_B_DC,kyCd:M.kyB||''},donViB:'',dcDonViB:'',
-    canCu:M.canCu(x),dieu:dieuMau(mau),tlnd:TL_ND,lines,move:tq.mv,moveTh:tq.mv,vat:qp(x,'vat'),cpc:qp(x,'cpc'),tlp:M.boTL?0:qp(x,'tl'),tl0:qp(x,'tl'),ck:0,
+    canCuThem:'',dieu:dieuMau(mau),tlnd:TL_ND,lines,move:tq.mv,moveTh:tq.mv,vat:qp(x,'vat'),cpc:qp(x,'cpc'),tlp:M.boTL?0:qp(x,'tl'),tl0:qp(x,'tl'),ck:0,
     nt:{so:'',ngay:'',diaDiem:'',bd:'',kt:'',tpA:'',tpB:'',nd:NT_ND},tl:{so:'',ngay:'',daTT:0},st:'nhap',ts:Date.now(),log:[]};
   c.log.push({t:Date.now(),who:ai(),what:'Lập hợp đồng từ báo giá',note:x.so+' · '+M.ten});
   return c;
@@ -973,7 +975,7 @@ function biaHDTrong(c,M){ // trang bìa "GIỮA … VÀ …"
 function docHD(c){const M=MAU_HD[c.mau];
   return `${M.bm?`<p class="bm">${M.bm}</p>`:''}${M.bia?biaHDTrong(c,M):''}${quocHieu}${M.bia?'':dongNgay(c.diaDanh,c.ngay)}<h1>${M.tieuDe}</h1><p class="c" data-o="so">Số: ${soHD(c)}</p>
   ${M.bia?'':`<p class="c" data-o="congTrinh"><b>Công trình: ${trong(c.congTrinh)}</b></p>`}
-  ${M.phan?'<h3>PHẦN 1 - CÁC CĂN CỨ KÝ KẾT HỢP ĐỒNG</h3>':''}<div class="i" data-o="canCu">${doan(thayTN(c,c.canCu))}</div>
+  ${M.phan?'<h3>PHẦN 1 - CÁC CĂN CỨ KÝ KẾT HỢP ĐỒNG</h3>':''}<div class="i" data-o="canCu canCuThem cccd">${doan(thayTN(c,canCuDu(c)))}</div>
   ${M.phan?'<h3>PHẦN 2 - CÁC ĐIỀU KHOẢN VÀ ĐIỀU KIỆN CỦA HỢP ĐỒNG</h3>':''}
   <p data-o="ngay diaDiemKy">Hôm nay, ${ngayDu(c.ngay)}, tại ${trong(c.diaDiemKy)}, chúng tôi gồm có:</p>
   ${benHTML(c.a,M.nhanA,'','a')}${benHTML(c.b,M.nhanB,'','b')}
@@ -1099,7 +1101,9 @@ function vHDct(){
     ${oHD('Số hợp đồng','so','Ví dụ: 01/2026/HĐTN-…')}${oHD('Ngày ký','ngay','',{type:'date'})}${oHD('Địa danh ghi ngày','diaDanh','Ví dụ: Bắc Ninh')}${oHD('Nơi ký','diaDiemKy','Ví dụ: Văn phòng bên B')}${oHD(c.loai==='trong'?'Gói thầu / dự án':'Công trình','congTrinh','',{w:1})}
     ${oHD('Đơn vị thực hiện của bên B','donViB','Ví dụ: Xí nghiệp Dịch vụ Điện lực …',{w:1})}${oHD('Địa chỉ đơn vị thực hiện (in trên bìa hồ sơ)','dcDonViB','',{w:1})}${oHD('Chiết giảm đơn giá (%)','ck','0',{type:'number'})}</div>
    ${oBen('a',c.loai==='trong'?'Bên A (chủ đầu tư)':'Bên A (khách hàng)')}${oBen('b','Bên B (Công ty Dịch vụ Điện lực miền Bắc)')}
-   <h3>Căn cứ</h3>${oHD('Mỗi dòng một căn cứ','canCu','',{ta:7})}
+   <h3>Căn cứ</h3><label class="fl w">Căn cứ cố định của mẫu này (chỉ Admin 1 sửa, áp dụng chung cho mọi đơn vị)<textarea id="cccd" rows="7" ${isA1()&&ed?'':'disabled'}>${esc(canCuCo(c.mau))}</textarea></label>
+   ${isA1()&&ed?'<div class="row"><button class="btn sm" id="cccdmd">Khôi phục căn cứ mặc định của mẫu</button></div>':''}
+   ${oHD('Căn cứ bổ sung của đơn vị (mỗi dòng một căn cứ, in tiếp sau căn cứ cố định)','canCuThem','Ví dụ: - Căn cứ văn bản số … của …',{ta:3})}
    <h3>Điều khoản</h3><p class="mut">Sửa tiêu đề, nội dung, đổi thứ tự hoặc bỏ từng điều. Khi in, {CÔNG TRÌNH}, {GIÁ TRỊ SAU THUẾ}, {BẰNG CHỮ}, {VAT}, {CHIẾT GIẢM} tự điền theo hợp đồng; dòng [GIÁ TRỊ HỢP ĐỒNG] hoặc [BẢNG GIÁ] chèn bảng giá trị.</p>
    ${c.dieu.map((d,i)=>`<div class="dk"><div class="row" style="justify-content:space-between;gap:6px"><input data-dk="${i}" data-f="t" value="${esc(d.t)}" ${ed?'':'disabled'} style="flex:1;font-weight:600">${nut(i,c.dieu.length)}</div><textarea data-dk="${i}" data-f="nd" rows="${Math.min(10,Math.max(2,Math.ceil(d.nd.length/90)))}" ${ed?'':'disabled'}>${esc(d.nd)}</textarea></div>`).join('')}
    ${ed?`<div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn" id="dkadd">+ Thêm điều</button><select id="dkins" style="max-width:340px"><option value="">Chèn điều từ mẫu khác…</option>${Object.entries(MAU_HD).filter(([k])=>k!==c.mau).map(([k,m])=>`<optgroup label="${esc(m.ten)}">${m.dieu.map(([t],j)=>`<option value="${k}|${j}">${esc(t)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" id="dkso">Đánh số lại các điều</button></div>`:''}
@@ -1153,8 +1157,11 @@ function bindHD(){
   on('#dkadd','click',()=>{docFormHD();curHD.dieu.push({t:`Điều ${curHD.dieu.length+1}. `,nd:''});render()});
   on('#hdmau','change',e=>{const k=e.target.value;dialog(`<h2>Đổi mẫu hợp đồng?</h2><p>Căn cứ và điều khoản sẽ được thay bằng nội dung của mẫu "${esc(MAU_HD[k].ten)}". Thông tin hai bên, hạng mục và nghiệm thu giữ nguyên.</p><div class="row"><button class="btn p" id="dmau2">Đổi mẫu</button><button class="btn" data-x id="dmau0">Huỷ</button></div>`);
     setTimeout(()=>{on('#dmau0','click',()=>render());on('#dmau2','click',()=>{docFormHD();const c=curHD,M=MAU_HD[k],x=quotes.find(q=>q.id===c.quoteId)||{so:c.quoteSo};
-      c.mau=k;c.loai=M.loai;c.dieu=dieuMau(k);c.canCu=M.canCu(x);c.tlp=M.boTL?0:(c.tl0??P.tl);if(M.kyA&&!c.a.kyCd)c.a.kyCd=M.kyA;if(M.kyB&&!c.b.kyCd)c.b.kyCd=M.kyB;
+      c.mau=k;c.loai=M.loai;c.dieu=dieuMau(k);c.tlp=M.boTL?0:(c.tl0??P.tl);if(M.kyA&&!c.a.kyCd)c.a.kyCd=M.kyA;if(M.kyB&&!c.b.kyCd)c.b.kyCd=M.kyB;
       c.log.push({t:Date.now(),who:ai(),what:'Đổi mẫu hợp đồng',note:M.ten});closeDlg();render()})})});
+  on('#cccd','change',async e=>{if(!isA1())return;P.canCuCo={...(P.canCuCo||{}),[curHD.mau]:e.target.value};await saveP();$('#hdsheet').innerHTML=DOCS[hdDoc][1](curHD)});
+  on('#cccd','focus',()=>{oKey='canCu';chiHD('canCu')});
+  on('#cccdmd','click',async()=>{const o={...(P.canCuCo||{})};delete o[curHD.mau];P.canCuCo=o;await saveP();render()});
   on('#hdsave','click',async()=>{docFormHD();curHD.log.push({t:Date.now(),who:ai(),what:'Lưu hợp đồng'});await luuHD(curHD);render()});
   on('#hdst','change',async e=>{docFormHD();curHD.st=e.target.value;curHD.log.push({t:Date.now(),who:ai(),what:'Chuyển trạng thái',note:HST[curHD.st][0]});await luuHD(curHD);render()});
   on('#hddel','click',()=>dialog(`<h2>Xóa hợp đồng?</h2><p>Hợp đồng ${esc(curHD.so||'chưa có số')} (từ báo giá ${esc(curHD.quoteSo)}) sẽ bị xóa vĩnh viễn.</p><div class="row"><button class="btn r" id="dhdel">Xóa</button><button class="btn" data-x>Huỷ</button></div>`)||setTimeout(()=>on('#dhdel','click',async()=>{const id=curHD.id;hds=hds.filter(c=>c.id!==id);curHD=null;closeDlg();if(db){try{await db.collection('contracts').doc(id).delete()}catch(e){console.warn(e)}}LS.set('contracts',hds);render()})));
