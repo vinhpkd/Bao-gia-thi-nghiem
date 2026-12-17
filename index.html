@@ -518,7 +518,7 @@ const XF={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEF3FA'}};
 const XFONT='Times New Roman';
 // Kẻ khung cho mọi ô trong vùng đã gộp: ô phụ cần style riêng, nếu không Excel chỉ vẽ một phần đường viền
 function khungGop(ws,r1,c1,r2,c2){for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){if(r===r1&&c===c1)continue;ws.getCell(r,c).style={border:XV}}}
-async function themLogo(wb,ws,cao){try{const r=await fetch('logo.png');const buf=await r.arrayBuffer();const id=wb.addImage({buffer:buf,extension:'png'});ws.addImage(id,{tl:{col:0,row:0},ext:{width:Math.round(cao*314/203),height:cao}})}catch(e){}}
+async function themLogo(wb,ws,cao){try{const r=await fetch('logo.png');const buf=await r.arrayBuffer();const id=wb.addImage({buffer:buf,extension:'png'});ws.addImage(id,{tl:{col:0,row:0},ext:{width:Math.round(cao*1255/808),height:cao}})}catch(e){}}
 function xDong(ws,r,c1,c2,v,st={}){ws.mergeCells(r,c1,r,c2);const c=ws.getCell(r,c1);c.value=v;c.font={name:XFONT,size:12,...(st.font||{})};c.alignment={vertical:'middle',wrapText:true,...(st.al||{})};return c}
 async function luuXlsx(wb,ten){const buf=await wb.xlsx.writeBuffer();await give(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),ten)}
 async function exportXlsx(){
